@@ -24,6 +24,7 @@ final class MemoryNetwork {
 			return thread;
 		});
 		volatile LongPredicate filter = peer -> false;
+		volatile boolean congested;
 
 		Endpoint(long steamId) {
 			this.steamId = steamId;
@@ -48,6 +49,11 @@ final class MemoryNetwork {
 				Listener listener = target.listeners[channel];
 				if (listener != null) listener.onPacket(from, data);
 			});
+		}
+
+		@Override
+		public boolean canSend(long peer) {
+			return !congested;
 		}
 
 		@Override

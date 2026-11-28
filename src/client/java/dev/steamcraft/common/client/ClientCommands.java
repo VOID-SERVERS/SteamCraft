@@ -10,6 +10,7 @@ import dev.steamcraft.core.access.Invites;
 import dev.steamcraft.core.config.CoopAccess;
 import dev.steamcraft.core.identity.SteamIds;
 import dev.steamcraft.core.steam.SteamClient;
+import dev.steamcraft.core.steam.SteamFriend;
 import dev.steamcraft.common.SteamCraftServer;
 import dev.steamcraft.common.SteamRuntime;
 import net.minecraft.ChatFormatting;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -128,7 +130,7 @@ public final class ClientCommands<S> {
 		if (SteamRuntime.client() == null) return fail(c, "Steam is not running, or SteamCraft could not connect to it.");
 		if (context == null || !context.isHostingOverSteam()) return fail(c, "Open your world with /steam host first.");
 		String query = StringArgumentType.getString(c, "friend").trim();
-		List<Map.Entry<Long, String>> matches = friends().entrySet().stream()
+		List<Map.Entry<Long, String>> matches = friendsNow().entrySet().stream()
 				.filter(e -> e.getValue().equalsIgnoreCase(query) || SteamIds.format(e.getKey()).equals(query))
 				.collect(Collectors.toList());
 		if (matches.isEmpty()) return fail(c, "No Steam friend called " + query + ".");
@@ -144,8 +146,15 @@ public final class ClientCommands<S> {
 	}
 
 	private static Map<Long, String> friends() {
+		Map<Long, String> names = new LinkedHashMap<>();
+		for (SteamFriend friend : SteamPeople.friends()) names.put(friend.steamId, friend.name);
+		return names;
+	}
+
+	private static Map<Long, String> friendsNow() {
 		SteamClient steam = SteamRuntime.client();
-		return steam == null ? Collections.emptyMap() : steam.friends();
+		if (steam == null) return Collections.emptyMap();
+		return SteamPeople.friendsLoaded() ? friends() : steam.friends();
 	}
 
 	private int unhost(CommandContext<S> c) {
@@ -215,7 +224,7 @@ public final class ClientCommands<S> {
 	private static List<Long> findSteamPlayer(SteamCraftServer context, String query) {
 		Long known = context.steamIdOfPlayer(query);
 		if (known != null) return Collections.singletonList(known);
-		return friends().entrySet().stream()
+		return friendsNow().entrySet().stream()
 				.filter(e -> e.getValue().equalsIgnoreCase(query))
 				.map(Map.Entry::getKey)
 				.collect(Collectors.toList());

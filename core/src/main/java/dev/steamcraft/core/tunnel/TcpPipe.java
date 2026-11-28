@@ -8,20 +8,28 @@ import java.util.Arrays;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 final class TcpPipe {
 	interface Sink {
 		void onData(byte[] chunk);
 
 		void onClosed();
+
+		default boolean ready() {
+			return true;
+		}
 	}
 
+	static final long MAX_QUEUED_BYTES = 16 * 1024 * 1024;
+	private static final long READY_POLL_MILLIS = 5;
 	private static final byte[] END = new byte[0];
 
 	private final Socket socket;
 	private final String name;
 	private final Sink sink;
 	private final BlockingQueue<byte[]> outgoing = new LinkedBlockingQueue<>();
+	private final AtomicLong queuedBytes = new AtomicLong();
 	private final AtomicBoolean closed = new AtomicBoolean();
 
 	TcpPipe(Socket socket, String name, Sink sink) {
@@ -36,7 +44,12 @@ final class TcpPipe {
 	}
 
 	void write(byte[] data) {
-		if (!closed.get() && data.length > 0) outgoing.add(data);
+		if (closed.get() || data.length == 0) return;
+		if (queuedBytes.addAndGet(data.length) > MAX_QUEUED_BYTES) {
+			close();
+			return;
+		}
+		outgoing.add(data);
 	}
 
 	void finish() {
@@ -57,7 +70,7 @@ final class TcpPipe {
 		byte[] buffer = new byte[Frames.MAX_DATA];
 		try (InputStream in = socket.getInputStream()) {
 			int read;
-			while ((read = in.read(buffer)) != -1) {
+			while (awaitReady() && (read = in.read(buffer)) != -1) {
 				if (read > 0) sink.onData(Arrays.copyOf(buffer, read));
 			}
 		} catch (IOException ignored) {
@@ -66,12 +79,25 @@ final class TcpPipe {
 		}
 	}
 
+	private boolean awaitReady() {
+		while (!closed.get() && !sink.ready()) {
+			try {
+				Thread.sleep(READY_POLL_MILLIS);
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+				return false;
+			}
+		}
+		return !closed.get();
+	}
+
 	private void writeLoop() {
 		try {
 			OutputStream out = socket.getOutputStream();
 			while (true) {
 				byte[] data = outgoing.take();
 				if (data == END) break;
+				queuedBytes.addAndGet(-data.length);
 				out.write(data);
 				if (outgoing.isEmpty()) out.flush();
 			}

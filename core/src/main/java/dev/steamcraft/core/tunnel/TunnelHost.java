@@ -173,6 +173,11 @@ public final class TunnelHost implements P2PTransport.Listener {
 		}
 
 		@Override
+		public boolean ready() {
+			return transport.canSend(key.peer);
+		}
+
+		@Override
 		public void onData(byte[] chunk) {
 			transport.send(key.peer, P2PTransport.CHANNEL_TO_CLIENT, Frames.data(key.stream, chunk, 0, chunk.length));
 		}

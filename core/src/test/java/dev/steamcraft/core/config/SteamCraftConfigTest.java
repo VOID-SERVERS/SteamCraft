@@ -22,6 +22,7 @@ class SteamCraftConfigTest {
 		assertEquals(SkinModel.CLASSIC, config.skin.model);
 		assertEquals(SkinSource.MOJANG, config.skin.cape);
 		assertFalse(config.presence.showWorldName, "world names stay private unless the player chooses");
+		assertTrue(config.ui.backgroundParallax);
 		assertTrue(Files.isRegularFile(file));
 	}
 

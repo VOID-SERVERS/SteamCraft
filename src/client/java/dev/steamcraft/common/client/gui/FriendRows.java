@@ -56,6 +56,18 @@ final class FriendRows {
 		return text;
 	}
 
+	static Component extra(SteamFriend friend) {
+		SteamCraftPresence.Activity activity = friend.activity;
+		if (activity == null) return null;
+		MutableComponent line = null;
+		if (activity.players > 0) line = Component.translatable("steamcraft.activity.players.short", activity.players);
+		if (activity.dimension != null) {
+			Component place = dimension(activity.dimension);
+			line = line == null ? place.copy() : line.append(" · ").append(place);
+		}
+		return line;
+	}
+
 	private static void line(MutableComponent text, String key, Object value) {
 		text.append("\n").append(Component.translatable(key, value).withStyle(ChatFormatting.GRAY));
 	}

@@ -7,7 +7,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 //? if >=1.21.2 {
 /*import net.minecraft.client.gui.components.toasts.ToastManager;
@@ -16,7 +15,6 @@ import net.minecraft.client.gui.components.toasts.ToastComponent;
 //?}
 
 public final class KnockToast implements Toast {
-	private static final ResourceLocation BACKGROUND = ResourceLocation.withDefaultNamespace("toast/system");
 	private static final long SHOW_MILLIS = 10000;
 
 	private final long steamId;
@@ -63,12 +61,14 @@ public final class KnockToast implements Toast {
 	//?}
 
 	private void draw(GuiGraphics graphics, Font font) {
-		Gfx.sprite(graphics, BACKGROUND, 0, 0, width(), height());
+		graphics.fill(0, 0, width(), height(), 0xF0101416);
+		Gfx.outline(graphics, 0, 0, width(), height(), 0xFF3E4A52);
+		graphics.fill(0, 0, 2, height(), Ui.ACCENT);
 		SteamPeople.drawAvatar(graphics, steamId, 8, 8, 16);
 		int textWidth = width() - 32;
 		Component title = Component.translatable("steamcraft.knock.title", CoopHosting.nameOf(CoopHosting.hostedWorld(), steamId));
-		graphics.drawString(font, firstLine(font, title, textWidth), 30, 7, 0xFFFFFF00, false);
-		graphics.drawString(font, firstLine(font, Component.translatable("steamcraft.knock.hint"), textWidth), 30, 18, 0xFFFFFFFF, false);
+		graphics.drawString(font, firstLine(font, title, textWidth), 30, 7, Ui.ACCENT, false);
+		graphics.drawString(font, firstLine(font, Component.translatable("steamcraft.knock.hint"), textWidth), 30, 18, Ui.TEXT, false);
 	}
 
 	private static FormattedCharSequence firstLine(Font font, Component text, int width) {

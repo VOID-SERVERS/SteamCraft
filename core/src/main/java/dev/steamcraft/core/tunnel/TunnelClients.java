@@ -1,6 +1,8 @@
 package dev.steamcraft.core.tunnel;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -25,6 +27,16 @@ public final class TunnelClients implements P2PTransport.Listener {
 			clients.put(host, client);
 		}
 		return client.port();
+	}
+
+	public boolean isTunnel(SocketAddress address) {
+		if (!(address instanceof InetSocketAddress)) return false;
+		InetSocketAddress inet = (InetSocketAddress) address;
+		if (inet.getAddress() == null || !inet.getAddress().isLoopbackAddress()) return false;
+		for (TunnelClient client : clients.values()) {
+			if (!client.isClosed() && client.port() == inet.getPort()) return true;
+		}
+		return false;
 	}
 
 	private void closeIdle(long keep) {

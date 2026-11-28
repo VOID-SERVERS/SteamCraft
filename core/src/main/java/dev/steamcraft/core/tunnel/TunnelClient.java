@@ -158,6 +158,11 @@ public final class TunnelClient {
 		}
 
 		@Override
+		public boolean ready() {
+			return !isOpen() || transport.canSend(host);
+		}
+
+		@Override
 		public synchronized void onData(byte[] chunk) {
 			if (open) {
 				transport.send(host, P2PTransport.CHANNEL_TO_HOST, Frames.data(id, chunk, 0, chunk.length));

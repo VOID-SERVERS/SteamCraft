@@ -11,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -46,7 +45,7 @@ public final class SkinPanel {
 	private Dropdown<Cape> capes;
 	private CapePreview capePreview;
 	private MultiLineTextWidget error;
-	private Button apply;
+	private FlatButton apply;
 
 	private Path wornSkin;
 	private Cape wornCape;
@@ -104,7 +103,8 @@ public final class SkinPanel {
 		capes.setRectangle(width, 20, x, y);
 		capes.setLimits(0, screenHeight);
 		y += 24;
-		apply = Button.builder(Component.translatable("steamcraft.pause.apply"), b -> apply()).bounds(x, y, width, 20).build();
+		apply = new FlatButton(Component.translatable("steamcraft.pause.apply"), this::apply).primary();
+		apply.setRectangle(width, 20, x, y);
 
 		error = new MultiLineTextWidget(CommonComponents.EMPTY, font);
 		error.setMaxWidth(area.width());
@@ -240,8 +240,7 @@ public final class SkinPanel {
 
 		@Override
 		protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-			graphics.fill(getX(), getY(), getRight(), getBottom(), 0x80000000);
-			Gfx.outline(graphics, getX(), getY(), getWidth(), getHeight(), 0x40FFFFFF);
+			Ui.panel(graphics, getX(), getY(), getWidth(), getHeight());
 			graphics.drawString(font, Component.translatable("steamcraft.pause.skin_title"), getX() + PADDING, getY() + PADDING, 0xFFFFFFFF);
 		}
 

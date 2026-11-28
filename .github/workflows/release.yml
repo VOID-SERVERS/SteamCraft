@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'A-*'
+      - 'B-*'
+      - 'R-*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag
+        id: tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if ! [[ "${tag}" =~ ^([ABR])-([0-9]+(\.[0-9]+)*)$ ]]; then
+            echo "::error::Tag ${tag} is not <A|B|R>-<version>, for example A-0.2 or R-1.0"
+            exit 1
+          fi
+          number="${BASH_REMATCH[2]}"
+          case "${BASH_REMATCH[1]}" in
+            A) version="alpha-${number}"; prerelease=true ;;
+            B) version="beta-${number}"; prerelease=true ;;
+            R) version="${number}"; prerelease=false ;;
+          esac
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "prerelease=${prerelease}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Build
+        run: ./gradlew build --no-daemon -Porg.gradle.priority=normal -Pmod_version=${{ steps.tag.outputs.version }}
+
+      - name: Check the jars
+        run: |
+          versions=$(grep -E "^\s*versions " settings.gradle | grep -o "'[^']*'" | wc -l)
+          expected=$((versions * 2))
+          count=$(ls build/libs/sc-*-${{ steps.tag.outputs.version }}.jar | wc -l)
+          ls -l build/libs
+          if [ "${count}" -ne "${expected}" ]; then
+            echo "::error::Expected ${expected} jars, got ${count}"
+            exit 1
+          fi
+
+      - name: Draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: SteamCraft ${{ steps.tag.outputs.version }}
+          prerelease: ${{ steps.tag.outputs.prerelease }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: build/libs/sc-*-${{ steps.tag.outputs.version }}.jar

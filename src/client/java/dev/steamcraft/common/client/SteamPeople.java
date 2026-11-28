@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.steamcraft.common.SteamRuntime;
 import dev.steamcraft.common.client.gui.Gfx;
 import dev.steamcraft.core.Log;
+import dev.steamcraft.core.identity.PlayerUuids;
 import dev.steamcraft.core.steam.SteamClient;
 import dev.steamcraft.core.steam.SteamFriend;
 import net.minecraft.Util;
@@ -16,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class SteamPeople {
@@ -26,6 +28,7 @@ public final class SteamPeople {
 	private static volatile List<SteamFriend> friends = Collections.emptyList();
 	private static volatile Map<Long, SteamFriend> friendsById = Collections.emptyMap();
 	private static volatile long lastWanted;
+	private static volatile boolean friendsLoaded;
 	private static Thread refresher;
 	private static final Map<Long, String> personaNames = new ConcurrentHashMap<>();
 	private static final Set<Long> namesLoading = ConcurrentHashMap.newKeySet();
@@ -42,9 +45,25 @@ public final class SteamPeople {
 		return friends;
 	}
 
+	public static boolean friendsLoaded() {
+		wanted();
+		return friendsLoaded;
+	}
+
 	public static SteamFriend friend(long steamId) {
 		wanted();
 		return friendsById.get(steamId);
+	}
+
+	public static Long friendPlaying(UUID player, String name) {
+		Long joinedHost = PresencePublisher.currentHost();
+		for (SteamFriend friend : friends()) {
+			if (PlayerUuids.fromSteam(friend.steamId).equals(player)) return friend.steamId;
+			if (joinedHost != null && joinedHost == friend.steamId && friend.activity != null && name.equals(friend.activity.player)) {
+				return friend.steamId;
+			}
+		}
+		return null;
 	}
 
 	public static void refreshSoon() {
@@ -92,6 +111,7 @@ public final class SteamPeople {
 					for (SteamFriend friend : list) byId.put(friend.steamId, friend);
 					friends = Collections.unmodifiableList(list);
 					friendsById = byId;
+					friendsLoaded = true;
 				} catch (RuntimeException e) {
 					Log.debug("Could not refresh Steam friends: " + e.getMessage());
 				}

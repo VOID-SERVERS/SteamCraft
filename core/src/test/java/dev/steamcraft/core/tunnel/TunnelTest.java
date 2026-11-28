@@ -12,6 +12,7 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
@@ -26,6 +27,7 @@ class TunnelTest {
 	static final long GUEST = 76561198000000002L;
 
 	MemoryNetwork network;
+	MemoryNetwork.Endpoint hostEndpoint;
 	EchoServer server;
 	PeerRegistry registry;
 	TunnelHost host;
@@ -37,7 +39,8 @@ class TunnelTest {
 		network = new MemoryNetwork();
 		server = new EchoServer();
 		registry = new PeerRegistry();
-		host = new TunnelHost(network.endpoint(HOST), server.port(), peer -> rejectReason, registry);
+		hostEndpoint = network.endpoint(HOST);
+		host = new TunnelHost(hostEndpoint, server.port(), peer -> rejectReason, registry);
 		host.start();
 		clients = new TunnelClients(network.endpoint(GUEST));
 	}
@@ -53,6 +56,8 @@ class TunnelTest {
 	void bytesFlowBothWaysAndServerSeesTheSteamId() throws Exception {
 		try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), clients.portFor(HOST))) {
 			socket.setSoTimeout(5000);
+			socket.getOutputStream().write(42);
+			assertEquals(42, socket.getInputStream().read());
 			byte[] payload = new byte[200_000];
 			new Random(1).nextBytes(payload);
 			socket.getOutputStream().write(payload);
@@ -63,6 +68,33 @@ class TunnelTest {
 			Socket serverSide = server.accepted.poll(5, TimeUnit.SECONDS);
 			assertNotNull(serverSide);
 			assertEquals(GUEST, registry.lookup(serverSide.getRemoteSocketAddress()));
+		}
+	}
+
+	@Test
+	void congestedSteamStopsReadingUntilItDrains() throws Exception {
+		try (Socket socket = new Socket(InetAddress.getLoopbackAddress(), clients.portFor(HOST))) {
+			socket.setSoTimeout(5000);
+			assertEcho(socket, "warm up");
+			hostEndpoint.congested = true;
+			ByteArrayOutputStream received = new ByteArrayOutputStream();
+			socket.setSoTimeout(300);
+			socket.getOutputStream().write(7);
+			readIfAny(socket, received);
+			socket.getOutputStream().write(8);
+			readIfAny(socket, received);
+			assertTrue(received.size() < 2, "a congested host must not keep reading");
+			hostEndpoint.congested = false;
+			socket.setSoTimeout(5000);
+			while (received.size() < 2) received.write(socket.getInputStream().read());
+			assertArrayEquals(new byte[]{7, 8}, received.toByteArray());
+		}
+	}
+
+	private static void readIfAny(Socket socket, ByteArrayOutputStream into) throws IOException {
+		try {
+			into.write(socket.getInputStream().read());
+		} catch (SocketTimeoutException ignored) {
 		}
 	}
 

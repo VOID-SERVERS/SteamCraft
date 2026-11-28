@@ -8,8 +8,10 @@ import dev.steamcraft.core.auth.AuthProtocol;
 import dev.steamcraft.core.config.SteamCraftConfig;
 import dev.steamcraft.core.steam.SteamClient;
 import dev.steamcraft.core.steam.SteamUnavailableException;
+import dev.steamcraft.core.tunnel.TunnelClients;
 import net.minecraft.client.Minecraft;
 
+import java.net.SocketAddress;
 import java.util.concurrent.CompletableFuture;
 
 public final class ClientSteam {
@@ -29,9 +31,13 @@ public final class ClientSteam {
 		}
 	}
 
-	public static CompletableFuture<byte[]> answerAuthQuery() {
+	public static CompletableFuture<byte[]> answerAuthQuery(SocketAddress server) {
 		SteamClient steam = SteamRuntime.client();
 		if (steam == null) return CompletableFuture.completedFuture(AuthProtocol.encodeResponse(AuthProtocol.Response.failure(AuthProtocol.Status.NO_STEAM)));
+		TunnelClients tunnels = SteamRuntime.tunnels();
+		if (tunnels != null && tunnels.isTunnel(server)) {
+			return CompletableFuture.completedFuture(AuthProtocol.encodeResponse(new AuthProtocol.Response(AuthProtocol.Status.OK, steam.localSteamId(), new byte[0])));
+		}
 		return steam.requestTicket().handle((ticket, error) -> {
 			if (error != null) {
 				Log.warn("Could not create a Steam auth ticket", error);
