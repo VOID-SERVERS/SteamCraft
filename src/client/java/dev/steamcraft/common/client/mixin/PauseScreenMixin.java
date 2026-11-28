@@ -8,11 +8,12 @@ import dev.steamcraft.common.client.gui.SteamPanelScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=1.21.9
+/*import net.minecraft.client.input.MouseButtonEvent;*/
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -32,6 +33,7 @@ abstract class PauseScreenMixin extends Screen {
 
 	@Inject(method = "init", at = @At("TAIL"))
 	private void steamcraft$addPanels(CallbackInfo ci) {
+		Gfx.closePopup();
 		if (!((PauseScreen) (Object) this).showsPauseMenu()) return;
 		int menuLeft = width / 2 - MENU_HALF_WIDTH - GAP;
 		int menuRight = width / 2 + MENU_HALF_WIDTH + GAP;
@@ -49,15 +51,26 @@ abstract class PauseScreenMixin extends Screen {
 			SteamPanel.addTo(this, new ScreenRectangle(width - MARGIN - panelWidth, MARGIN, panelWidth, buttonTop - 4 - MARGIN),
 					widget -> addRenderableWidget(widget));
 		} else {
-			addRenderableWidget(Button.builder(Component.translatable("steamcraft.panel.title"), b -> minecraft.setScreen(new SteamPanelScreen(this)))
-					.bounds(width - MARGIN - 90, MARGIN, 90, 20).build());
+			addRenderableWidget(SteamPanelScreen.openButton(this, width - MARGIN - 90, MARGIN, 90, 20));
 		}
 		addRenderableWidget(new SteamMenuButton(this, width - MARGIN - BUTTON_WIDTH, buttonTop, BUTTON_WIDTH, 20));
 	}
 
+	//? if >=1.21.9 {
+	/*@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		return Gfx.clickPopup(event.x(), event.y()) || super.mouseClicked(event, doubleClick);
+	}
+	*///?} else {
+	@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		return Gfx.clickPopup(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
+	}
+	//?}
+
 	@Inject(method = "render", at = @At("TAIL"))
 	private void steamcraft$drawOverlays(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
-		Gfx.drawOverlays(graphics);
+		Gfx.drawOverlays(graphics, mouseX, mouseY);
 	}
 
 	private int menuMiddle() {

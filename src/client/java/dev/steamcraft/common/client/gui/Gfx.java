@@ -1,14 +1,17 @@
 package dev.steamcraft.common.client.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
@@ -95,7 +98,16 @@ public final class Gfx {
 		OVERLAYS.add(draw);
 	}
 
-	public static void drawOverlays(GuiGraphics graphics) {
+	public static boolean clickPopup(double mouseX, double mouseY) {
+		return PopupMenu.consumeClick(mouseX, mouseY);
+	}
+
+	public static void closePopup() {
+		PopupMenu.close();
+	}
+
+	public static void drawOverlays(GuiGraphics graphics, int mouseX, int mouseY) {
+		if (PopupMenu.isOpen()) overlay(popup -> PopupMenu.drawShown(popup, mouseX, mouseY));
 		if (OVERLAYS.isEmpty()) return;
 		List<Consumer<GuiGraphics>> pending = new ArrayList<>(OVERLAYS);
 		OVERLAYS.clear();
@@ -116,6 +128,30 @@ public final class Gfx {
 		*///?} else {
 		image.setPixelRGBA(x, y, abgr);
 		//?}
+	}
+
+	public static int argb(NativeImage image, int x, int y) {
+		//? if >=1.21.2 {
+		/*return image.getPixel(x, y);
+		*///?} else {
+		return swapRedBlue(image.getPixelRGBA(x, y));
+		//?}
+	}
+
+	public static void setArgb(NativeImage image, int x, int y, int argb) {
+		//? if >=1.21.2 {
+		/*image.setPixel(x, y, argb);
+		*///?} else {
+		image.setPixelRGBA(x, y, swapRedBlue(argb));
+		//?}
+	}
+
+	private static int swapRedBlue(int color) {
+		return color & 0xFF00FF00 | color >> 16 & 0xFF | (color & 0xFF) << 16;
+	}
+
+	public static void playClick() {
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 	}
 
 	public static DynamicTexture texture(String name, NativeImage image) {

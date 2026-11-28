@@ -20,6 +20,7 @@ public final class SteamCraftConfig {
 	public Coop coop = new Coop();
 	public Skin skin = new Skin();
 	public Presence presence = new Presence();
+	public Ui ui = new Ui();
 
 	public static final class Auth {
 		public int ticketTimeoutSeconds = 10;
@@ -41,6 +42,10 @@ public final class SteamCraftConfig {
 		public boolean showWorldName = false;
 	}
 
+	public static final class Ui {
+		public boolean backgroundParallax = true;
+	}
+
 	private SteamCraftConfig normalize() {
 		if (auth == null) auth = new Auth();
 		if (auth.ticketTimeoutSeconds <= 0) auth.ticketTimeoutSeconds = 10;
@@ -51,6 +56,7 @@ public final class SteamCraftConfig {
 		if (skin.model == null) skin.model = SkinModel.CLASSIC;
 		if (skin.cape == null) skin.cape = SkinSource.MOJANG;
 		if (presence == null) presence = new Presence();
+		if (ui == null) ui = new Ui();
 		return this;
 	}
 

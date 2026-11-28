@@ -6,18 +6,13 @@ import dev.steamcraft.core.steam.SteamFriend;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
-import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 //? if >=1.21.9
 /*import net.minecraft.client.input.InputWithModifiers;*/
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
 public final class SteamMenuButton extends AbstractButton {
-	private static final WidgetSprites SPRITES = new WidgetSprites(ResourceLocation.withDefaultNamespace("widget/button"),
-			ResourceLocation.withDefaultNamespace("widget/button_disabled"), ResourceLocation.withDefaultNamespace("widget/button_highlighted"));
-
 	private final Screen parent;
 
 	public SteamMenuButton(Screen parent, int x, int y, int width, int height) {
@@ -55,16 +50,17 @@ public final class SteamMenuButton extends AbstractButton {
 
 	private void draw(GuiGraphics graphics) {
 		Minecraft minecraft = Minecraft.getInstance();
-		Gfx.sprite(graphics, SPRITES.get(active, isHoveredOrFocused()), getX(), getY(), getWidth(), getHeight());
-		Component detail = detail();
-		int color = active ? 0xFFFFFFFF : 0xFFA0A0A0;
+		boolean hovered = active && isHoveredOrFocused();
+		Ui.button(graphics, getX(), getY(), getWidth(), getHeight(), active, hovered);
+		int shift = active && Ui.pressed(hovered) ? 1 : 0;
+		int color = active ? Ui.TEXT : Ui.TEXT_DISABLED;
 		if (getHeight() < 2 * minecraft.font.lineHeight + 6) {
-			Gfx.label(graphics, minecraft.font, getMessage(), getX() + 2, getY(), getRight() - 2, getBottom(), color);
+			Gfx.label(graphics, minecraft.font, getMessage(), getX() + 2, getY() + shift, getRight() - 2, getBottom() + shift, color);
 			return;
 		}
-		int middle = getY() + getHeight() / 2;
+		int middle = getY() + getHeight() / 2 + shift;
 		graphics.drawCenteredString(minecraft.font, getMessage(), getX() + getWidth() / 2, middle - minecraft.font.lineHeight, color);
-		graphics.drawCenteredString(minecraft.font, detail, getX() + getWidth() / 2, middle + 1, 0xFFA8D86A);
+		graphics.drawCenteredString(minecraft.font, detail(), getX() + getWidth() / 2, middle + 1, 0xFF8FCFC9);
 	}
 
 	private static Component detail() {

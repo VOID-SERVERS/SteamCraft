@@ -19,5 +19,9 @@ public interface P2PTransport {
 
 	void send(long peer, int channel, byte[] data);
 
+	default boolean canSend(long peer) {
+		return true;
+	}
+
 	void closeSession(long peer);
 }

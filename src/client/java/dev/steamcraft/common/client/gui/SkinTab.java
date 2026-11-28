@@ -15,9 +15,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 //?}
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.components.Tooltip;
@@ -37,6 +37,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -47,43 +48,59 @@ final class SkinTab implements Tab {
 	/*private static final Layout EMPTY_LAYOUT = new GridLayout();*/
 	private static final ResourceLocation PREVIEW_SKIN = ResourceLocation.fromNamespaceAndPath("steamcraft", "preview/skin");
 	private static final ResourceLocation PREVIEW_CAPE = ResourceLocation.fromNamespaceAndPath("steamcraft", "preview/cape");
-	private static final int PREVIEW_WIDTH = 110;
-	private static final int MAX_WIDTH = 380;
+	private static final int FRAME_WIDTH = 104;
+	private static final int MAX_WIDTH = 400;
+	private static final int STACK_BELOW = 300;
+	private static final int ROW = 22;
+	private static final int CONTROL_HEIGHT = 18;
+
+	private record RowLabel(Component text, int x, int y, AbstractWidget owner) {
+	}
 
 	private final Minecraft minecraft = Minecraft.getInstance();
 	private final PlayerSkinWidget model;
 	private final CapePreview cape;
-	private final CycleButton<SkinSource> skinSource;
+	private final FlatChoice<SkinSource> skinSource;
 	private final Dropdown<Path> skinFile;
-	private final CycleButton<SkinModel> arms;
-	private final CycleButton<SkinSource> capeSource;
+	private final Segmented<SkinModel> arms;
+	private final FlatChoice<SkinSource> capeSource;
 	private final Dropdown<Path> capeFile;
-	private final Button openSkins;
-	private final Button openCapes;
+	private final FlatButton openSkins;
+	private final FlatButton openCapes;
 	private final MultiLineTextWidget status;
 	private final MultiLineTextWidget hint;
+	private final Decoration decoration = new Decoration(this::decorate);
+	private final List<RowLabel> labels = new ArrayList<>();
 	private Supplier<PlayerSkin> preview;
+	private ScreenRectangle area;
+	private int frameX;
+	private int frameY;
+	private int frameHeight;
+	private int separatorX;
+	private int separatorRight;
+	private int separatorY = -1;
 
 	SkinTab() {
-		model = new PlayerSkinWidget(PREVIEW_WIDTH, 150, minecraft.getEntityModels(), () -> preview.get());
+		model = new PlayerSkinWidget(FRAME_WIDTH, 150, minecraft.getEntityModels(), () -> preview.get());
 		cape = new CapePreview();
-		skinSource = Gfx.<SkinSource>cycle(source -> Component.translatable("steamcraft.skin.source." + id(source)), SkinChoice.current().source)
-				.withValues(SkinSource.MOJANG, SkinSource.FILE, SkinSource.NONE)
-				.create(0, 0, 200, 20, Component.translatable("steamcraft.skin.skin"), (b, value) -> skinSourceChanged(value));
+		skinSource = new FlatChoice<>(Component.translatable("steamcraft.skin.skin"), List.of(SkinSource.MOJANG, SkinSource.FILE, SkinSource.NONE),
+				source -> Component.translatable("steamcraft.skin.source." + id(source)), () -> SkinChoice.current().source, this::skinSourceChanged)
+				.valueOnly();
 		skinFile = new Dropdown<>(minecraft.font, Component.translatable("steamcraft.skin.file"), () -> filesForList(true),
 				file -> Component.literal(file.getFileName().toString()), file -> pickFile(file, true))
-				.icon((graphics, file, x, y, size) -> SkinThumbnails.drawFace(graphics, file, x, y, size));
-		arms = Gfx.<SkinModel>cycle(value -> Component.translatable("steamcraft.skin.arms." + id(value)), SkinChoice.current().model)
-				.withValues(SkinModel.CLASSIC, SkinModel.SLIM)
-				.create(0, 0, 200, 20, Component.translatable("steamcraft.skin.arms"), (b, value) -> armsChanged(value));
-		capeSource = Gfx.<SkinSource>cycle(source -> Component.translatable("steamcraft.skin.cape_source." + id(source)), SkinChoice.current().cape)
-				.withValues(SkinSource.MOJANG, SkinSource.FILE, SkinSource.NONE)
-				.create(0, 0, 200, 20, Component.translatable("steamcraft.skin.cape"), (b, value) -> capeSourceChanged(value));
+				.icon((graphics, file, x, y, size) -> SkinThumbnails.drawFace(graphics, file, x, y, size))
+				.valueOnly();
+		arms = new Segmented<>(Component.translatable("steamcraft.skin.arms"), List.of(SkinModel.CLASSIC, SkinModel.SLIM),
+				value -> Component.translatable("steamcraft.skin.arms." + id(value)), () -> SkinChoice.current().model, this::armsChanged);
+		capeSource = new FlatChoice<>(Component.translatable("steamcraft.skin.cape"), List.of(SkinSource.MOJANG, SkinSource.FILE, SkinSource.NONE),
+				source -> Component.translatable("steamcraft.skin.cape_source." + id(source)), () -> SkinChoice.current().cape, this::capeSourceChanged)
+				.valueOnly();
 		capeFile = new Dropdown<>(minecraft.font, Component.translatable("steamcraft.skin.cape_file"), () -> filesForList(false),
 				file -> Component.literal(file.getFileName().toString()), file -> pickFile(file, false))
-				.icon((graphics, file, x, y, size) -> SkinThumbnails.drawCape(graphics, file, x + 2, y, size));
-		openSkins = Button.builder(Component.translatable("steamcraft.skin.open_skins"), b -> openFolder(true)).build();
-		openCapes = Button.builder(Component.translatable("steamcraft.skin.open_capes"), b -> openFolder(false)).build();
+				.icon((graphics, file, x, y, size) -> SkinThumbnails.drawCape(graphics, file, x + 2, y, size))
+				.valueOnly();
+		openSkins = new FlatButton(Component.translatable("steamcraft.skin.open_skins"), () -> openFolder(true));
+		openCapes = new FlatButton(Component.translatable("steamcraft.skin.open_capes"), () -> openFolder(false));
 		status = new MultiLineTextWidget(CommonComponents.EMPTY, minecraft.font);
 		hint = new MultiLineTextWidget(Component.translatable("steamcraft.skin.drop_hint").withStyle(ChatFormatting.GRAY), minecraft.font);
 		hint.setCentered(true);
@@ -115,6 +132,7 @@ final class SkinTab implements Tab {
 
 	@Override
 	public void visitChildren(Consumer<AbstractWidget> visitor) {
+		visitor.accept(decoration);
 		visitor.accept(skinFile);
 		visitor.accept(capeFile);
 		visitor.accept(model);
@@ -130,42 +148,83 @@ final class SkinTab implements Tab {
 
 	@Override
 	public void doLayout(ScreenRectangle area) {
-		int width = Math.min(MAX_WIDTH, area.width() - 20);
+		this.area = area;
+		Font font = minecraft.font;
+		int width = Math.min(MAX_WIDTH, area.width() - 16);
 		int left = area.left() + (area.width() - width) / 2;
 		int top = area.top() + 10;
-		int modelHeight = Math.min(150, area.height() - 20);
-		model.setRectangle(PREVIEW_WIDTH - 24, modelHeight, left, top);
-		cape.setRectangle(20, 32, left + PREVIEW_WIDTH - 22, top + modelHeight - 32);
+		boolean stacked = width < STACK_BELOW;
+		int hintHeight = font.split(Component.translatable("steamcraft.skin.drop_hint"), width).size() * font.lineHeight;
+		frameHeight = stacked ? Math.min(110, area.height() / 3) : Math.min(170, area.height() - 30 - hintHeight);
+		frameX = stacked ? left + (width - FRAME_WIDTH) / 2 : left;
+		frameY = top;
+		model.setRectangle(FRAME_WIDTH - 28, frameHeight - 18, frameX + 4, frameY + 4);
+		cape.setRectangle(20, 32, frameX + FRAME_WIDTH - 24, frameY + frameHeight - 18 - 32);
 
-		int x = left + PREVIEW_WIDTH + 8;
-		int controls = width - PREVIEW_WIDTH - 8;
-		int y = top;
-		for (AbstractWidget widget : new AbstractWidget[]{skinSource, skinFile, arms, capeSource, capeFile}) {
-			widget.setRectangle(controls, 20, x, y);
-			y += 24;
-		}
-		int half = (controls - 4) / 2;
+		int x = stacked ? left : left + FRAME_WIDTH + 12;
+		int columnWidth = stacked ? width : width - FRAME_WIDTH - 12;
+		Component sourceLabel = Component.translatable("steamcraft.skin.label.source");
+		Component fileLabel = Component.translatable("steamcraft.skin.label.file");
+		Component armsLabel = Component.translatable("steamcraft.skin.arms");
+		Component capeLabel = Component.translatable("steamcraft.skin.cape");
+		Component capeFileLabel = Component.translatable("steamcraft.skin.label.cape_file");
+		int labelWidth = 0;
+		for (Component text : List.of(sourceLabel, fileLabel, armsLabel, capeLabel, capeFileLabel)) labelWidth = Math.max(labelWidth, font.width(text));
+		labelWidth = Math.min(labelWidth + 8, columnWidth / 2);
+		int controlX = x + labelWidth;
+		int controlWidth = columnWidth - labelWidth;
+		labels.clear();
+		int y = stacked ? frameY + frameHeight + 8 : top;
+		y = row(sourceLabel, skinSource, x, controlX, controlWidth, y);
+		y = row(fileLabel, skinFile, x, controlX, controlWidth, y);
+		y = row(armsLabel, arms, x, controlX, controlWidth, y);
+		separatorX = x;
+		separatorRight = x + columnWidth;
+		separatorY = y + 2;
+		y += 7;
+		y = row(capeLabel, capeSource, x, controlX, controlWidth, y);
+		y = row(capeFileLabel, capeFile, x, controlX, controlWidth, y);
+		y += 4;
+		int half = (columnWidth - 4) / 2;
 		openSkins.setRectangle(half, 20, x, y);
-		openCapes.setRectangle(controls - half - 4, 20, x + half + 4, y);
-		y += 24;
+		openCapes.setRectangle(columnWidth - half - 4, 20, x + half + 4, y);
+		y += 26;
 		skinFile.setLimits(area.top(), area.bottom());
 		capeFile.setLimits(area.top(), area.bottom());
-		status.setMaxWidth(controls);
-		status.setPosition(x, y + 2);
+		status.setMaxWidth(columnWidth);
+		status.setPosition(x, y);
 		hint.setMaxWidth(width);
 		hint.setPosition(area.left() + (area.width() - hint.getWidth()) / 2, area.bottom() - 6 - hint.getHeight());
+	}
+
+	private int row(Component label, AbstractWidget control, int x, int controlX, int controlWidth, int y) {
+		if (!control.visible) return y;
+		control.setRectangle(controlWidth, CONTROL_HEIGHT, controlX, y);
+		labels.add(new RowLabel(label, x, y + (CONTROL_HEIGHT - 8) / 2, control));
+		return y + ROW;
+	}
+
+	private void decorate(GuiGraphics graphics) {
+		Font font = minecraft.font;
+		graphics.fill(frameX, frameY, frameX + FRAME_WIDTH, frameY + frameHeight, 0xA0000000);
+		graphics.fillGradient(frameX + 1, frameY + 1, frameX + FRAME_WIDTH - 1, frameY + frameHeight - 16, 0x30355F5B, 0x00000000);
+		Gfx.outline(graphics, frameX, frameY, FRAME_WIDTH, frameHeight, Ui.PANEL_BORDER);
+		Gfx.label(graphics, font, Component.translatable("steamcraft.skin.rotate_hint"), frameX + 2, frameY + frameHeight - 14,
+				frameX + FRAME_WIDTH - 2, frameY + frameHeight - 2, Ui.TEXT_DIM);
+		for (RowLabel label : labels) {
+			if (label.owner().visible) graphics.drawString(font, label.text(), label.x(), label.y(), Ui.TEXT_DIM);
+		}
+		if (separatorY >= 0) graphics.fill(separatorX, separatorY, separatorRight, separatorY + 1, Ui.SEPARATOR);
 	}
 
 	private void skinSourceChanged(SkinSource source) {
 		if (source == SkinSource.FILE && !Files.isRegularFile(SkinChoice.copyOf(true))) {
 			List<Path> files = SkinChoice.folderPngs(true);
 			if (files.isEmpty()) {
-				skinSource.setValue(SkinChoice.current().source);
 				error(Component.translatable("steamcraft.skin.no_skins"));
 				return;
 			}
 			if (!useFile(files.get(0), true)) {
-				skinSource.setValue(SkinChoice.current().source);
 				return;
 			}
 		} else {
@@ -178,12 +237,10 @@ final class SkinTab implements Tab {
 		if (source == SkinSource.FILE && !Files.isRegularFile(SkinChoice.copyOf(false))) {
 			List<Path> files = SkinChoice.folderPngs(false);
 			if (files.isEmpty()) {
-				capeSource.setValue(SkinChoice.current().cape);
 				error(Component.translatable("steamcraft.skin.no_capes"));
 				return;
 			}
 			if (!useFile(files.get(0), false)) {
-				capeSource.setValue(SkinChoice.current().cape);
 				return;
 			}
 		} else {
@@ -288,19 +345,16 @@ final class SkinTab implements Tab {
 	private void update() {
 		SkinSource source = SkinChoice.current().source;
 		SkinSource capeChoice = SkinChoice.current().cape;
-		skinSource.setValue(source);
-		capeSource.setValue(capeChoice);
-		arms.setValue(SkinChoice.current().model);
-		arms.active = source == SkinSource.FILE;
-		arms.setTooltip(source == SkinSource.FILE ? null : Tooltip.create(Component.translatable("steamcraft.skin.arms.only_file")));
-		skinFile.active = source == SkinSource.FILE;
+		arms.visible = source == SkinSource.FILE;
+		skinFile.visible = source == SkinSource.FILE;
 		showFile(skinFile, SkinChoice.current().file, true);
-		capeFile.active = capeChoice == SkinSource.FILE;
+		capeFile.visible = capeChoice == SkinSource.FILE;
 		showFile(capeFile, SkinChoice.current().capeFile, false);
 		boolean account = SkinChoice.hasAccount();
 		skinSource.setTooltip(account ? null : Tooltip.create(Component.translatable("steamcraft.skin.no_account")));
 		capeSource.setTooltip(account ? null : Tooltip.create(Component.translatable("steamcraft.skin.no_account")));
 		updatePreview();
+		if (area != null) doLayout(area);
 	}
 
 	private static void showFile(Dropdown<Path> dropdown, String name, boolean skin) {

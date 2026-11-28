@@ -28,11 +28,13 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.function.LongPredicate;
 
 public final class SteamClient implements P2PTransport {
 	private static final int MAX_PACKETS_PER_TICK = 512;
+	private static final int MAX_QUEUED_SEND_BYTES = 1024 * 1024;
 	private static final int[] CHANNELS = {CHANNEL_TO_HOST, CHANNEL_TO_CLIENT};
 
 	private final SteamThread thread;
@@ -41,6 +43,7 @@ public final class SteamClient implements P2PTransport {
 	private SteamUtils utils;
 	private SteamNetworking networking;
 	private long localSteamId;
+	private volatile String personaName;
 	private AuthSessionValidator validator;
 
 	private final Listener[] listeners = new Listener[CHANNELS.length];
@@ -52,6 +55,9 @@ public final class SteamClient implements P2PTransport {
 	private ByteBuffer receiveBuffer = ByteBuffer.allocateDirect(64 * 1024);
 	private final ByteBuffer sendBuffer = ByteBuffer.allocateDirect(64 * 1024);
 	private final ByteBuffer ticketBuffer = ByteBuffer.allocateDirect(4096);
+	private final Map<Long, AtomicLong> sendBacklog = new ConcurrentHashMap<>();
+	private final Map<Long, Integer> steamSendQueue = new ConcurrentHashMap<>();
+	private final SteamNetworking.P2PSessionState sessionState = new SteamNetworking.P2PSessionState();
 
 	private SteamClient() {
 		this.thread = new SteamThread("steamcraft-steam");
@@ -85,6 +91,7 @@ public final class SteamClient implements P2PTransport {
 		networking = new SteamNetworking(new NetworkingCallback());
 		networking.allowP2PPacketRelay(true);
 		localSteamId = SteamID.getNativeHandle(user.getSteamID());
+		personaName = friends.getPersonaName();
 		validator = new AuthSessionValidator(thread, new AuthSessionValidator.Backend() {
 			@Override
 			public SteamAuth.BeginAuthSessionResult begin(ByteBuffer ticket, long steamId) throws SteamException {
@@ -98,7 +105,8 @@ public final class SteamClient implements P2PTransport {
 		}, ticketTimeoutSeconds, CompletableFuture.completedFuture(null));
 		thread.addTicker(SteamAPI::runCallbacks);
 		thread.addTicker(this::pollPackets);
-		Log.info("Steam ready as " + friends.getPersonaName() + " (" + Long.toUnsignedString(localSteamId) + ")");
+		thread.addTicker(this::refreshSendQueues);
+		Log.info("Steam ready as " + personaName + " (" + Long.toUnsignedString(localSteamId) + ")");
 	}
 
 	public long localSteamId() {
@@ -106,7 +114,7 @@ public final class SteamClient implements P2PTransport {
 	}
 
 	public String personaName() {
-		return thread.call(() -> friends.getPersonaName());
+		return personaName;
 	}
 
 	public String friendName(long steamId) {
@@ -195,6 +203,15 @@ public final class SteamClient implements P2PTransport {
 		});
 	}
 
+	public CompletableFuture<Boolean> openOverlayToUser(boolean chat, long steamId) {
+		return thread.submit(() -> {
+			if (!utils.isOverlayEnabled()) return false;
+			friends.activateGameOverlayToUser(chat ? SteamFriends.OverlayToUserDialog.Chat : SteamFriends.OverlayToUserDialog.SteamID,
+					SteamID.createFromNativeHandle(steamId));
+			return true;
+		});
+	}
+
 	public boolean inviteToGame(long steamId, String connect) {
 		return thread.call(() -> friends.inviteUserToGame(SteamID.createFromNativeHandle(steamId), connect));
 	}
@@ -250,7 +267,10 @@ public final class SteamClient implements P2PTransport {
 
 	@Override
 	public void send(long peer, int channel, byte[] data) {
+		AtomicLong backlog = sendBacklog.computeIfAbsent(peer, p -> new AtomicLong());
+		backlog.addAndGet(data.length);
 		thread.execute(() -> {
+			backlog.addAndGet(-data.length);
 			sendBuffer.clear();
 			sendBuffer.put(data).flip();
 			try {
@@ -260,7 +280,28 @@ public final class SteamClient implements P2PTransport {
 			} catch (SteamException e) {
 				Log.warn("SendP2PPacket failed", e);
 			}
+			refreshSendQueue(peer);
 		});
+	}
+
+	@Override
+	public boolean canSend(long peer) {
+		AtomicLong backlog = sendBacklog.get(peer);
+		long waiting = backlog == null ? 0 : backlog.get();
+		return waiting + steamSendQueue.getOrDefault(peer, 0) < MAX_QUEUED_SEND_BYTES;
+	}
+
+	private void refreshSendQueue(long peer) {
+		int queued = networking.getP2PSessionState(SteamID.createFromNativeHandle(peer), sessionState) ? sessionState.getBytesQueuedForSend() : 0;
+		if (queued > 0) {
+			steamSendQueue.put(peer, queued);
+		} else {
+			steamSendQueue.remove(peer);
+		}
+	}
+
+	private void refreshSendQueues() {
+		for (Long peer : steamSendQueue.keySet()) refreshSendQueue(peer);
 	}
 
 	@Override
@@ -315,6 +356,11 @@ public final class SteamClient implements P2PTransport {
 		@Override
 		public void onGameRichPresenceJoinRequested(SteamID friend, String connect) {
 			joinRequestListener.accept(connect);
+		}
+
+		@Override
+		public void onPersonaStateChange(SteamID steamId, SteamFriends.PersonaChange change) {
+			if (SteamID.getNativeHandle(steamId) == localSteamId) personaName = friends.getPersonaName();
 		}
 	}
 

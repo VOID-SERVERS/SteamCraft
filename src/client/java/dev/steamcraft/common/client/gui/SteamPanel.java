@@ -13,10 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
@@ -37,13 +34,16 @@ public final class SteamPanel {
 	public static final int MIN_WIDTH = 150;
 	public static final int MAX_WIDTH = 210;
 	private static final int PADDING = 5;
+	private static final int HEADER_BUTTON = 16;
+	private static final int HEADER_BUTTON_INSET = 7;
+	private static final String ENVELOPE = "✉";
 
 	private static boolean offlineOpen;
 
 	private final Screen screen;
 	private final Minecraft minecraft = Minecraft.getInstance();
 	private final Font font;
-	private EditBox search;
+	private FlatTextField search;
 	private SteamList list;
 
 	private SteamPanel(Screen screen) {
@@ -61,33 +61,36 @@ public final class SteamPanel {
 		int y = area.top();
 		add.accept(new Frame(area));
 		y += PADDING;
-		int titleY = y;
 		y += font.lineHeight + 4;
 
 		SteamCraftServer host = CoopHosting.hostedWorld();
 		boolean steam = SteamRuntime.client() != null;
 		if (host != null && steam) {
 			if (host.isHostingOverSteam()) {
-				int small = 16;
-				Button close = Button.builder(Component.literal("✕"), b -> {
+				int small = HEADER_BUTTON;
+				int buttonY = area.top() + HEADER_BUTTON_INSET - 2;
+				FlatButton close = new FlatButton(Component.literal("✕"), () -> {
 					CoopHosting.close();
 					minecraft.setScreen(screen);
-				}).bounds(x + width - PADDING - small, titleY - 4, small, small).build();
+				});
+				close.setRectangle(small, small, x + width - HEADER_BUTTON_INSET - small, buttonY);
 				close.setTooltip(Tooltip.create(Component.translatable("steamcraft.panel.close")));
-				Button settings = Button.builder(Component.literal("⚙"), b -> minecraft.setScreen(HostSettingsScreen.forCurrent(screen)))
-						.bounds(close.getX() - small - 2, titleY - 4, small, small).build();
+				FlatButton settings = new FlatButton(Component.literal("⚙"), () -> minecraft.setScreen(HostSettingsScreen.forCurrent(screen)));
+				settings.setRectangle(small, small, close.getX() - small - 3, buttonY);
 				settings.setTooltip(Tooltip.create(Component.translatable("steamcraft.panel.settings")));
 				add.accept(settings);
 				add.accept(close);
 				y += font.lineHeight + 4;
 			} else {
-				add.accept(Button.builder(Component.translatable("steamcraft.panel.open"), b -> minecraft.setScreen(HostSettingsScreen.forNew(screen)))
-						.bounds(x + PADDING, y, width - 2 * PADDING, 20).build());
+				FlatButton open = new FlatButton(Component.translatable("steamcraft.panel.open"), () -> minecraft.setScreen(HostSettingsScreen.forNew(screen))).primary();
+				open.setRectangle(width - 2 * PADDING, 20, x + PADDING, y);
+				add.accept(open);
 				y += 24;
 			}
 		}
 
-		search = new EditBox(font, x + PADDING, y, width - 2 * PADDING, 16, Component.translatable("steamcraft.search"));
+		search = new FlatTextField(font, Component.translatable("steamcraft.search"));
+		search.setFrame(width - 2 * PADDING, 16, x + PADDING, y);
 		search.setHint(Component.translatable("steamcraft.search").withStyle(ChatFormatting.DARK_GRAY));
 		search.setResponder(text -> list.refresh());
 		add.accept(search);
@@ -114,8 +117,9 @@ public final class SteamPanel {
 				String name = CoopHosting.nameOf(host, steamId);
 				if (!FriendRows.matches(filter, name)) continue;
 				knocking.add(new SteamList.Person(steamId, null, Component.literal(name), Component.translatable("steamcraft.panel.knocking"),
-						FriendRows.YELLOW, null, new SteamList.Action(Component.translatable("steamcraft.panel.let_in"), true, null, () -> invite(host, steamId, name)),
-						List.of(new SteamList.MenuItem(Component.translatable("steamcraft.panel.dismiss"), () -> host.dismissKnock(steamId)))));
+						FriendRows.YELLOW, null, new SteamList.Action(Component.translatable("steamcraft.panel.let_in"), true, null, () -> FriendMenu.invite(host, steamId, name)),
+						FriendMenu.of(screen, steamId, name, false,
+								List.of(new PopupMenu.Item(Component.translatable("steamcraft.panel.dismiss"), () -> host.dismissKnock(steamId))))));
 			}
 			section(rows, "steamcraft.panel.section.knocking", knocking);
 		}
@@ -172,20 +176,21 @@ public final class SteamPanel {
 			}
 			String who = friend ? "steamcraft.panel.who.friend" : steamId != null ? "steamcraft.panel.who.steam" : "steamcraft.panel.who.player";
 			MutableComponent detail = Component.translatable(who);
-			List<SteamList.MenuItem> menu = new ArrayList<>();
+			List<PopupMenu.Item> worldActions = new ArrayList<>();
 			if (host != null && steamId != null && host.steamIdOf(profile) != null) {
 				boolean op = host.operators().containsKey(steamId);
 				if (op) detail.append(" · ").append(Component.translatable("steamcraft.panel.operator"));
 				long id = steamId;
-				menu.add(op ? new SteamList.MenuItem(Component.translatable("steamcraft.panel.deop"), () -> host.deop(id))
-						: new SteamList.MenuItem(Component.translatable("steamcraft.panel.op"), () -> host.op(id, gameName)));
+				worldActions.add(op ? new PopupMenu.Item(Component.translatable("steamcraft.panel.deop"), () -> host.deop(id))
+						: new PopupMenu.Item(Component.translatable("steamcraft.panel.op"), () -> host.op(id, gameName)));
 			} else if (host != null) {
 				detail.append(" · ").append(Component.translatable("steamcraft.panel.lan_player"));
 			}
-			if (host != null) detail.append(" · ").append(Component.translatable("steamcraft.panel.actions"));
-			if (host != null) menu.add(new SteamList.MenuItem(Component.translatable("steamcraft.panel.kick"), () -> host.kick(Profiles.id(profile))));
-			rows.add(new SteamList.Person(steamId != null ? steamId : 0, info.getSkin(), name, detail,
-					friend ? FriendRows.GREEN : steamId != null ? FriendRows.BLUE : 0, null, null, menu));
+			if (host != null) worldActions.add(new PopupMenu.Item(Component.translatable("steamcraft.panel.kick"), () -> host.kick(Profiles.id(profile))));
+			long rowSteamId = steamId != null ? steamId : 0;
+			rows.add(new SteamList.Person(rowSteamId, info.getSkin(), name, detail,
+					friend ? FriendRows.GREEN : steamId != null ? FriendRows.BLUE : 0, null, null,
+					FriendMenu.of(screen, rowSteamId, steamName != null ? steamName : gameName, true, worldActions)));
 		}
 		return rows;
 	}
@@ -195,24 +200,19 @@ public final class SteamPanel {
 		if (host != null) {
 			int minutes = open ? host.inviteMinutesLeft(friend.steamId) : 0;
 			if (!open) {
-				action = new SteamList.Action(Component.translatable("steamcraft.panel.invite"), false,
+				action = new SteamList.Action(Component.literal(ENVELOPE), false,
 						Component.translatable("steamcraft.panel.invite.open_first"), () -> {
 				});
 			} else if (minutes > 0) {
-				action = new SteamList.Action(Component.translatable("steamcraft.panel.invited", minutes), true,
-						Component.translatable("steamcraft.panel.invited.tooltip", minutes), () -> invite(host, friend.steamId, friend.name));
+				action = new SteamList.Action(Component.literal(ENVELOPE), true,
+						Component.translatable("steamcraft.panel.invited.tooltip"), () -> FriendMenu.invite(host, friend.steamId, friend.name));
 			} else {
-				action = new SteamList.Action(Component.translatable("steamcraft.panel.invite"), true, null, () -> invite(host, friend.steamId, friend.name));
+				action = new SteamList.Action(Component.literal(ENVELOPE), true, Component.translatable("steamcraft.panel.invite"),
+						() -> FriendMenu.invite(host, friend.steamId, friend.name));
 			}
 		}
 		return new SteamList.Person(friend.steamId, null, Component.literal(friend.name), FriendRows.status(friend), FriendRows.dot(friend),
-				FriendRows.details(friend), action, Collections.emptyList());
-	}
-
-	private void invite(SteamCraftServer host, long steamId, String name) {
-		if (host.invite(steamId)) return;
-		SystemToast.add(KnockToast.toasts(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
-				Component.translatable("steamcraft.panel.invite.failed"), Component.literal(name));
+				FriendRows.details(friend), action, FriendMenu.of(screen, friend.steamId, friend.name, false, List.of()));
 	}
 
 	private final class Frame extends AbstractWidget {
@@ -223,8 +223,7 @@ public final class SteamPanel {
 
 		@Override
 		protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-			graphics.fill(getX(), getY(), getRight(), getBottom(), 0x80000000);
-			Gfx.outline(graphics, getX(), getY(), getWidth(), getHeight(), 0x40FFFFFF);
+			Ui.panel(graphics, getX(), getY(), getWidth(), getHeight());
 			int y = getY() + PADDING;
 			graphics.drawString(font, Component.translatable("steamcraft.panel.title"), getX() + PADDING, y, 0xFFFFFFFF);
 			SteamCraftServer host = CoopHosting.hostedWorld();

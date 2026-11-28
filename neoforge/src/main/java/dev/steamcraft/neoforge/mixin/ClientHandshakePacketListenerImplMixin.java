@@ -25,7 +25,7 @@ abstract class ClientHandshakePacketListenerImplMixin {
 		if (!(packet.payload() instanceof RawQueryPayload)) return;
 		ci.cancel();
 		int transactionId = packet.transactionId();
-		ClientSteam.answerAuthQuery().thenAccept(response ->
+		ClientSteam.answerAuthQuery(connection.getRemoteAddress()).thenAccept(response ->
 				connection.send(new ServerboundCustomQueryAnswerPacket(transactionId, new RawQueryPayload(response))));
 	}
 

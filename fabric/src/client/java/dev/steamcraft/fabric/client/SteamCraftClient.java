@@ -8,6 +8,7 @@ import dev.steamcraft.common.client.ClientSkins;
 import dev.steamcraft.common.client.ClientSteam;
 import dev.steamcraft.common.client.CommandFeedback;
 import dev.steamcraft.common.client.SkinUploader;
+import dev.steamcraft.common.client.mixin.ClientHandshakeAccessor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -38,7 +39,7 @@ public final class SteamCraftClient implements ClientModInitializer {
 		ClientSteam.start();
 
 		ClientLoginNetworking.registerGlobalReceiver(SteamLogin.CHANNEL, (client, handler, buf, callbacks) ->
-				ClientSteam.answerAuthQuery().thenApply(response -> {
+				ClientSteam.answerAuthQuery(((ClientHandshakeAccessor) handler).steamcraft$connection().getRemoteAddress()).thenApply(response -> {
 					FriendlyByteBuf answer = PacketByteBufs.create();
 					answer.writeBytes(response);
 					return answer;

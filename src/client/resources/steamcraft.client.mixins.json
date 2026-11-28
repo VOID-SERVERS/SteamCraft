@@ -4,6 +4,7 @@
 	"package": "dev.steamcraft.common.client.mixin",
 	"compatibilityLevel": "${java}",
 	"client": [
+		"ClientHandshakeAccessor",
 		"IntegratedServerAccessor",
 		"JoinMultiplayerScreenMixin",
 		"MinecraftMixin",

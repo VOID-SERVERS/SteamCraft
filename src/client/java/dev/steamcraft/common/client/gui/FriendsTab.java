@@ -9,8 +9,7 @@ import dev.steamcraft.core.steam.SteamFriend;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.tabs.Tab;
 //? if >=26.2 {
 /*import net.minecraft.client.gui.layouts.GridLayout;
@@ -21,45 +20,46 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
-final class PlayTab implements Tab {
+final class FriendsTab implements Tab {
 	//? if >=26.2
 	/*private static final Layout EMPTY_LAYOUT = new GridLayout();*/
-	private static final int MAX_WIDTH = 340;
+	private static final int MAX_WIDTH = 420;
+	private static final int ID_WIDTH = 120;
 
 	private static boolean offlineOpen;
 
 	private final Screen screen;
-	private final EditBox search;
+	private final FlatTextField search;
 	private final SteamList list;
-	private final EditBox hostId;
-	private final Button join;
+	private final FlatTextField hostId;
+	private final FlatButton join;
 
-	PlayTab(Screen screen) {
+	FriendsTab(Screen screen) {
 		this.screen = screen;
 		Minecraft minecraft = Minecraft.getInstance();
-		search = new EditBox(minecraft.font, 0, 0, 100, 16, Component.translatable("steamcraft.search"));
+		search = new FlatTextField(minecraft.font, Component.translatable("steamcraft.search"));
 		search.setHint(Component.translatable("steamcraft.search").withStyle(ChatFormatting.DARK_GRAY));
 		list = new SteamList(minecraft.font, this::rows);
 		search.setResponder(text -> list.refresh());
-		hostId = new EditBox(minecraft.font, 0, 0, 100, 18, Component.translatable("steamcraft.play.by_id"));
+		hostId = new FlatTextField(minecraft.font, Component.translatable("steamcraft.play.by_id"));
 		hostId.setHint(Component.translatable("steamcraft.play.by_id").withStyle(ChatFormatting.DARK_GRAY));
 		hostId.setMaxLength(40);
-		join = Button.builder(Component.translatable("steamcraft.play.join"), b -> joinById()).width(70).build();
+		join = new FlatButton(Component.literal("→"), this::joinById).primary();
+		join.setTooltip(Tooltip.create(Component.translatable("steamcraft.play.join_by_id")));
 		join.active = false;
 		hostId.setResponder(text -> {
 			Long id = parseHost(text);
 			join.active = id != null;
-			hostId.setTextColor(id != null || text.isBlank() ? 0xE0E0E0 : 0xFF5555);
+			hostId.setTextColor(id != null || text.isBlank() ? 0xFFE0E0E0 : 0xFFFF5555);
 		});
 	}
 
 	@Override
 	public Component getTabTitle() {
-		return Component.translatable("steamcraft.tab.play");
+		return Component.translatable("steamcraft.tab.friends");
 	}
 
 	//? if >=1.21.6 {
@@ -86,14 +86,15 @@ final class PlayTab implements Tab {
 
 	@Override
 	public void doLayout(ScreenRectangle area) {
-		int width = Math.min(MAX_WIDTH, area.width() - 20);
+		int width = Math.min(MAX_WIDTH, area.width() - 12);
 		int left = area.left() + (area.width() - width) / 2;
-		int top = area.top() + 8;
-		search.setRectangle(width, 16, left, top);
-		int bottom = area.bottom() - 6;
-		hostId.setRectangle(width - 74, 18, left, bottom - 19);
-		join.setRectangle(70, 20, left + width - 70, bottom - 20);
-		list.setRectangle(width, bottom - 26 - (top + 20), left, top + 20);
+		int top = area.top() + 6;
+		int idWidth = Math.min(ID_WIDTH, (width - 24) / 2);
+		int idLeft = left + width - 20 - 2 - idWidth;
+		search.setFrame(idLeft - 4 - left, 18, left, top + 1);
+		hostId.setFrame(idWidth, 18, idLeft, top + 1);
+		join.setRectangle(20, 20, left + width - 20, top);
+		list.setRectangle(width, area.bottom() - 6 - (top + 24), left, top + 24);
 	}
 
 	private List<SteamList.Row> rows() {
@@ -109,7 +110,7 @@ final class PlayTab implements Tab {
 		for (SteamFriend friend : FriendRows.sorted(SteamPeople.friends())) {
 			if (!FriendRows.matches(filter, friend.name)) continue;
 			if (friend.hosting != null) {
-				hosts.add(person(friend, joinAction(friend)));
+				hosts.add(card(friend));
 			} else {
 				(friend.isOnline() ? online : offline).add(person(friend, null));
 			}
@@ -132,9 +133,14 @@ final class PlayTab implements Tab {
 		rows.addAll(people);
 	}
 
-	private static SteamList.Person person(SteamFriend friend, SteamList.Action action) {
+	private SteamList.Person person(SteamFriend friend, SteamList.Action action) {
 		return new SteamList.Person(friend.steamId, null, Component.literal(friend.name), FriendRows.status(friend), FriendRows.dot(friend),
-				FriendRows.details(friend), action, Collections.emptyList());
+				FriendRows.details(friend), action, FriendMenu.of(screen, friend.steamId, friend.name, false, List.of()));
+	}
+
+	private SteamList.Card card(SteamFriend friend) {
+		return new SteamList.Card(friend.steamId, Component.literal(friend.name), FriendRows.status(friend), FriendRows.extra(friend),
+				FriendRows.dot(friend), FriendRows.details(friend), joinAction(friend), FriendMenu.of(screen, friend.steamId, friend.name, false, List.of()));
 	}
 
 	private SteamList.Action joinAction(SteamFriend friend) {

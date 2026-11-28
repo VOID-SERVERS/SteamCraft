@@ -1,20 +1,15 @@
 package dev.steamcraft.common.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 //? if >=1.21.9
 /*import net.minecraft.client.input.MouseButtonEvent;*/
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 
 import java.util.Collections;
@@ -29,8 +24,6 @@ final class Dropdown<T> extends AbstractWidget {
 		void draw(GuiGraphics graphics, T value, int x, int y, int size);
 	}
 
-	private static final WidgetSprites SPRITES = new WidgetSprites(ResourceLocation.withDefaultNamespace("widget/button"),
-			ResourceLocation.withDefaultNamespace("widget/button_disabled"), ResourceLocation.withDefaultNamespace("widget/button_highlighted"));
 	private static final int ROW = 16;
 	private static final int ICON = 12;
 	private static final int MAX_ROWS = 8;
@@ -41,6 +34,7 @@ final class Dropdown<T> extends AbstractWidget {
 	private final Function<T, Component> label;
 	private final Consumer<T> onPick;
 	private Icon<T> icon;
+	private boolean showTitle = true;
 	private T selected;
 	private Component placeholder = CommonComponents.EMPTY;
 	private int limitTop = 0;
@@ -66,10 +60,16 @@ final class Dropdown<T> extends AbstractWidget {
 		return this;
 	}
 
+	Dropdown<T> valueOnly() {
+		showTitle = false;
+		return this;
+	}
+
 	void setSelected(T value, Component placeholder) {
 		this.selected = value;
 		this.placeholder = placeholder;
-		setMessage(Component.translatable("options.generic_value", title, value != null ? label.apply(value) : placeholder));
+		Component current = value != null ? label.apply(value) : placeholder;
+		setMessage(showTitle ? Component.translatable("options.generic_value", title, current) : current);
 	}
 
 	void setLimits(int top, int bottom) {
@@ -101,8 +101,8 @@ final class Dropdown<T> extends AbstractWidget {
 	@Override
 	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		boolean overHeader = mouseX >= getX() && mouseX < getRight() && mouseY >= getY() && mouseY < getBottom();
-		Gfx.sprite(graphics, SPRITES.get(active, open || overHeader && active), getX(), getY(), getWidth(), getHeight());
-		int color = active ? 0xFFFFFFFF : 0xFFA0A0A0;
+		Ui.button(graphics, getX(), getY(), getWidth(), getHeight(), active, open || overHeader && active);
+		int color = active ? Ui.TEXT : Ui.TEXT_DISABLED;
 		int left = getX() + 4;
 		int right = getRight() - 14;
 		boolean withIcon = icon != null && selected != null;
@@ -117,8 +117,8 @@ final class Dropdown<T> extends AbstractWidget {
 
 	private void renderList(GuiGraphics graphics, int mouseX, int mouseY) {
 		int bottom = listTop + listRows * ROW;
-		graphics.fill(getX(), listTop, getRight(), bottom, 0xFF505050);
-		graphics.fill(getX() + 1, listTop + (listTop < getY() ? 1 : 0), getRight() - 1, bottom - 1, 0xF0101010);
+		graphics.fill(getX(), listTop, getRight(), bottom, 0xF0101416);
+		Gfx.outline(graphics, getX(), listTop, getWidth(), bottom - listTop, 0xFF3E4A52);
 		if (shown.isEmpty()) {
 			graphics.drawString(font, placeholder, getX() + 6, listTop + 4, 0xFFA0A0A0, false);
 		}
@@ -126,14 +126,17 @@ final class Dropdown<T> extends AbstractWidget {
 			T value = shown.get(scroll + row);
 			int y = listTop + row * ROW;
 			boolean hovered = mouseX >= getX() && mouseX < getRight() && mouseY >= y && mouseY < y + ROW;
-			if (hovered) graphics.fill(getX() + 1, y, getRight() - 1, y + ROW, 0xFF2F4F7F);
+			if (hovered) {
+				graphics.fill(getX() + 1, y, getRight() - 1, y + ROW, 0xFF1F5E59);
+				graphics.fill(getX() + 1, y, getX() + 2, y + ROW, Ui.ACCENT);
+			}
 			int textLeft = getX() + 6;
 			if (icon != null) {
 				icon.draw(graphics, value, textLeft, y + (ROW - ICON) / 2, ICON);
 				textLeft += ICON + 4;
 			}
 			boolean current = Objects.equals(value, selected);
-			graphics.drawString(font, label.apply(value), textLeft, y + 4, current ? 0xFFFFFF60 : 0xFFFFFFFF, false);
+			graphics.drawString(font, label.apply(value), textLeft, y + 4, current ? Ui.ACCENT : Ui.TEXT, false);
 		}
 		if (shown.size() > listRows) {
 			int barHeight = Math.max(6, listRows * ROW * listRows / shown.size());
@@ -171,7 +174,7 @@ final class Dropdown<T> extends AbstractWidget {
 				int index = scroll + (int) ((mouseY - listTop) / ROW);
 				open = false;
 				if (button == InputConstants.MOUSE_BUTTON_LEFT && index < shown.size()) {
-					playClick();
+					Gfx.playClick();
 					onPick.accept(shown.get(index));
 				}
 				return true;
@@ -180,7 +183,7 @@ final class Dropdown<T> extends AbstractWidget {
 			return overHeader;
 		}
 		if (button != InputConstants.MOUSE_BUTTON_LEFT || !overHeader) return false;
-		playClick();
+		Gfx.playClick();
 		openList();
 		return true;
 	}
@@ -190,10 +193,6 @@ final class Dropdown<T> extends AbstractWidget {
 		if (!overList(mouseX, mouseY)) return false;
 		scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, shown.size() - listRows));
 		return true;
-	}
-
-	private static void playClick() {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 	}
 
 	@Override

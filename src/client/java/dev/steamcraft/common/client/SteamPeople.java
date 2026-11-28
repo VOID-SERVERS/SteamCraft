@@ -28,6 +28,7 @@ public final class SteamPeople {
 	private static volatile List<SteamFriend> friends = Collections.emptyList();
 	private static volatile Map<Long, SteamFriend> friendsById = Collections.emptyMap();
 	private static volatile long lastWanted;
+	private static volatile boolean friendsLoaded;
 	private static Thread refresher;
 	private static final Map<Long, String> personaNames = new ConcurrentHashMap<>();
 	private static final Set<Long> namesLoading = ConcurrentHashMap.newKeySet();
@@ -42,6 +43,11 @@ public final class SteamPeople {
 	public static List<SteamFriend> friends() {
 		wanted();
 		return friends;
+	}
+
+	public static boolean friendsLoaded() {
+		wanted();
+		return friendsLoaded;
 	}
 
 	public static SteamFriend friend(long steamId) {
@@ -105,6 +111,7 @@ public final class SteamPeople {
 					for (SteamFriend friend : list) byId.put(friend.steamId, friend);
 					friends = Collections.unmodifiableList(list);
 					friendsById = byId;
+					friendsLoaded = true;
 				} catch (RuntimeException e) {
 					Log.debug("Could not refresh Steam friends: " + e.getMessage());
 				}
