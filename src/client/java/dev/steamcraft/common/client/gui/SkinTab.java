@@ -111,7 +111,6 @@ final class SkinTab implements Tab {
 		return value.name().toLowerCase(Locale.ROOT);
 	}
 
-	@Override
 	public Component getTabTitle() {
 		return Component.translatable("steamcraft.tab.skin");
 	}
@@ -198,7 +197,7 @@ final class SkinTab implements Tab {
 	}
 
 	private int row(Component label, AbstractWidget control, int x, int controlX, int controlWidth, int y) {
-		if (!control.visible) return y;
+		if (!Gfx.isVisible(control)) return y;
 		control.setRectangle(controlWidth, CONTROL_HEIGHT, controlX, y);
 		labels.add(new RowLabel(label, x, y + (CONTROL_HEIGHT - 8) / 2, control));
 		return y + ROW;
@@ -212,7 +211,7 @@ final class SkinTab implements Tab {
 		Gfx.label(graphics, font, Component.translatable("steamcraft.skin.rotate_hint"), frameX + 2, frameY + frameHeight - 14,
 				frameX + FRAME_WIDTH - 2, frameY + frameHeight - 2, Ui.TEXT_DIM);
 		for (RowLabel label : labels) {
-			if (label.owner().visible) graphics.drawString(font, label.text(), label.x(), label.y(), Ui.TEXT_DIM);
+			if (Gfx.isVisible(label.owner())) graphics.drawString(font, label.text(), label.x(), label.y(), Ui.TEXT_DIM);
 		}
 		if (separatorY >= 0) graphics.fill(separatorX, separatorY, separatorRight, separatorY + 1, Ui.SEPARATOR);
 	}
@@ -345,10 +344,10 @@ final class SkinTab implements Tab {
 	private void update() {
 		SkinSource source = SkinChoice.current().source;
 		SkinSource capeChoice = SkinChoice.current().cape;
-		arms.visible = source == SkinSource.FILE;
-		skinFile.visible = source == SkinSource.FILE;
+		Gfx.setVisible(arms, source == SkinSource.FILE);
+		Gfx.setVisible(skinFile, source == SkinSource.FILE);
 		showFile(skinFile, SkinChoice.current().file, true);
-		capeFile.visible = capeChoice == SkinSource.FILE;
+		Gfx.setVisible(capeFile, capeChoice == SkinSource.FILE);
 		showFile(capeFile, SkinChoice.current().capeFile, false);
 		boolean account = SkinChoice.hasAccount();
 		skinSource.setTooltip(account ? null : Tooltip.create(Component.translatable("steamcraft.skin.no_account")));

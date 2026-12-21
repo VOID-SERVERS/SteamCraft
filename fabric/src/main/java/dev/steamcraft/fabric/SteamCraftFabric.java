@@ -21,6 +21,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -60,20 +61,22 @@ public final class SteamCraftFabric implements ModInitializer {
 
 	private static void registerLogin() {
 		ServerLoginConnectionEvents.QUERY_START.register((handler, server, sender, synchronizer) -> {
-			byte[] request = SteamLogin.start((SteamLoginHandler) handler);
-			if (request == null) return;
+			SteamLogin.Query query = SteamLogin.start((SteamLoginHandler) handler);
+			if (query == null) return;
 			FriendlyByteBuf buf = PacketByteBufs.create();
-			buf.writeBytes(request);
-			sender.sendPacket(SteamLogin.CHANNEL, buf);
+			buf.writeBytes(query.data());
+			sender.sendPacket(query.channel(), buf);
 		});
-		ServerLoginNetworking.registerGlobalReceiver(SteamLogin.CHANNEL, (server, handler, understood, buf, synchronizer, responseSender) -> {
-			byte[] response = null;
-			if (understood) {
-				response = new byte[buf.readableBytes()];
-				buf.readBytes(response);
-			}
-			synchronizer.waitFor(SteamLogin.answered(server, (SteamLoginHandler) handler, response));
-		});
+		for (ResourceLocation channel : SteamLogin.CHANNELS) {
+			ServerLoginNetworking.registerGlobalReceiver(channel, (server, handler, understood, buf, synchronizer, responseSender) -> {
+				byte[] response = null;
+				if (understood) {
+					response = new byte[buf.readableBytes()];
+					buf.readBytes(response);
+				}
+				synchronizer.waitFor(SteamLogin.answered(server, (SteamLoginHandler) handler, response));
+			});
+		}
 		ServerLoginConnectionEvents.DISCONNECT.register((handler, server) -> SteamLogin.loginDisconnected((SteamLoginHandler) handler));
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> SteamLogin.joined(handler.getPlayer()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SteamLogin.left(handler.getPlayer()));

@@ -11,7 +11,7 @@ SteamCraft connects Minecraft to Steam. Open your singleplayer world to your Ste
 
 ## Requirements
 
-- Minecraft **1.21 – 1.21.11** or **26.1 – 26.3** with **Fabric** (plus [Fabric API](https://modrinth.com/mod/fabric-api)), or **NeoForge** for 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3
+- Minecraft **1.21 – 1.21.11** or **26.1 – 26.4.1** with **Fabric** (plus [Fabric API](https://modrinth.com/mod/fabric-api)), or **NeoForge** for 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1 (26.4 and 26.4.1 are built against NeoForge betas)
 - **Steam** running and signed in while you play
 
 ## Installation
@@ -129,6 +129,23 @@ If your server runs with `online-mode=false`, SteamCraft adds a layer of protect
 Players need SteamCraft and a running Steam to join. Players without the mod get a message asking them to install it.
 
 With `online-mode=true`, SteamCraft stays out of the way and the server works exactly as usual. On other servers without SteamCraft, players with the mod join as usual too.
+
+### Behind a Velocity proxy
+
+SteamCraft also has a plugin for [Velocity](https://papermc.io/software/velocity). The proxy signs players in through Steam, and your Fabric and NeoForge servers behind it trust the proxy's word — no extra forwarding mods are needed.
+
+You need Velocity with plugin API 4.4.1 or newer (it runs on Java 25 and knows Minecraft 26.4). Don't install FabricProxy-Lite or other forwarding mods on the servers: SteamCraft does the forwarding check itself, and two of them would both answer the proxy.
+
+1. Put `sc-velocity-<version>.jar` into the proxy's `plugins/` folder.
+2. In `velocity.toml`, set `online-mode = false` and `player-info-forwarding-mode = "modern"`.
+3. On every server behind the proxy, install SteamCraft, set `online-mode=false`, and in `config/steamcraft.json` turn proxy mode on and paste the proxy's forwarding secret (the text of `forwarding.secret`):
+   ```json
+   "proxy": { "enabled": true, "velocitySecret": "the same text as in forwarding.secret" }
+   ```
+   Proxy mode is off by default. While it's off, the server ignores the secret and signs players in through Steam itself.
+4. Start the proxy and the servers. Only the proxy needs the Steam client library; the servers behind it don't talk to Steam.
+
+Players join the proxy's address as usual. Names are claimed on the proxy, and whitelists, operators and bans keep working on each server with Steam accounts. With the secret set, a server refuses everyone who tries to bypass the proxy and connect to it directly.
 
 > **Switching an existing world?** Players get new IDs, so their old inventories are not picked up automatically. To give a player their items back, stop the server and rename their old file in `world/playerdata/` to the ID shown by `/steamcraft whois <name>`. The server reminds you about this in its log.
 

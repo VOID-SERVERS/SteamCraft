@@ -21,6 +21,7 @@ public final class SteamCraftConfig {
 	public Skin skin = new Skin();
 	public Presence presence = new Presence();
 	public Ui ui = new Ui();
+	public Proxy proxy = new Proxy();
 
 	public static final class Auth {
 		public int ticketTimeoutSeconds = 10;
@@ -46,6 +47,15 @@ public final class SteamCraftConfig {
 		public boolean backgroundParallax = true;
 	}
 
+	public static final class Proxy {
+		public boolean enabled = false;
+		public String velocitySecret = "";
+
+		public boolean hasSecret() {
+			return velocitySecret != null && !velocitySecret.trim().isEmpty();
+		}
+	}
+
 	private SteamCraftConfig normalize() {
 		if (auth == null) auth = new Auth();
 		if (auth.ticketTimeoutSeconds <= 0) auth.ticketTimeoutSeconds = 10;
@@ -57,6 +67,8 @@ public final class SteamCraftConfig {
 		if (skin.cape == null) skin.cape = SkinSource.MOJANG;
 		if (presence == null) presence = new Presence();
 		if (ui == null) ui = new Ui();
+		if (proxy == null) proxy = new Proxy();
+		if (proxy.velocitySecret == null) proxy.velocitySecret = "";
 		return this;
 	}
 

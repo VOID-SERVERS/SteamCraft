@@ -69,9 +69,15 @@ abstract class PauseScreenMixin extends Screen {
 	//?}
 
 	@Inject(method = "render", at = @At("TAIL"))
+	//? if >=26.4 {
+	/*private void steamcraft$drawOverlays(GuiGraphics graphics, CallbackInfo ci) {
+		Gfx.drawOverlays(graphics, graphics.mouseX(), graphics.mouseY());
+	}
+	*///?} else {
 	private void steamcraft$drawOverlays(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
 		Gfx.drawOverlays(graphics, mouseX, mouseY);
 	}
+	//?}
 
 	private int menuMiddle() {
 		int top = Integer.MAX_VALUE;

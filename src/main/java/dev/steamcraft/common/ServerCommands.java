@@ -2,6 +2,7 @@ package dev.steamcraft.common;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
@@ -9,8 +10,11 @@ import dev.steamcraft.core.identity.PlayerUuids;
 import dev.steamcraft.core.identity.SteamIds;
 //? if >=1.21.11
 /*import net.minecraft.commands.Commands;*/
+//? if >=26.4 {
+/*import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+*///?}
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,16 +27,20 @@ public final class ServerCommands {
 	}
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-		dispatcher.register(literal("steamcraft")
-				.requires(ServerCommands::isAdmin)
+		LiteralArgumentBuilder<CommandSourceStack> root = literal("steamcraft");
+		//? if <26.4
+		root.requires(ServerCommands::isAdmin);
+		dispatcher.register(root
 				.then(literal("status").executes(ServerCommands::status))
-				.then(literal("whois").then(argument("player", StringArgumentType.word())
-						.suggests((c, b) -> SharedSuggestionProvider.suggest(c.getSource().getOnlinePlayerNames(), b))
+				.then(literal("whois").then(argument("player", Args.word())
+						.suggests(Suggest.onlinePlayers())
 						.executes(ServerCommands::whois))));
 	}
 
 	private static boolean isAdmin(CommandSourceStack source) {
-		//? if >=1.21.11 {
+		//? if >=26.4 {
+		/*if (Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)).test(source)) return true;
+		*///?} else if >=1.21.11 {
 		/*if (Commands.hasPermission(Commands.LEVEL_ADMINS).test(source)) return true;
 		*///?} else {
 		if (source.hasPermission(3)) return true;
@@ -41,18 +49,23 @@ public final class ServerCommands {
 		return player != null && Profiles.isOwner(source.getServer(), player.getGameProfile());
 	}
 
-	private static SteamCraftServer context() throws CommandSyntaxException {
+	private static SteamCraftServer context(CommandSourceStack source) throws CommandSyntaxException {
+		if (!isAdmin(source)) {
+			throw new SimpleCommandExceptionType(Component.literal("Only server operators and the world's host can use /steamcraft.")).create();
+		}
 		SteamCraftServer context = SteamCraftServer.current();
 		if (context == null) throw new SimpleCommandExceptionType(Component.literal("SteamCraft is not running on this server.")).create();
 		return context;
 	}
 
 	private static int status(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-		SteamCraftServer context = context();
+		SteamCraftServer context = context(c.getSource());
 		MinecraftServer server = c.getSource().getServer();
 		StringBuilder text = new StringBuilder("SteamCraft status:\n sign-in: ");
 		if (!server.isDedicatedServer()) {
 			text.append("Mojang; guests from Steam sign in through Steam");
+		} else if (context.behindProxy()) {
+			text.append("Steam through the Velocity proxy; lists in steamcraft/");
 		} else if (context.steamMode()) {
 			text.append("Steam (online-mode=false); lists in steamcraft/");
 		} else {
@@ -71,7 +84,7 @@ public final class ServerCommands {
 	}
 
 	private static int whois(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
-		SteamCraftServer context = context();
+		SteamCraftServer context = context(c.getSource());
 		String name = StringArgumentType.getString(c, "player");
 		ServerPlayer player = c.getSource().getServer().getPlayerList().getPlayerByName(name);
 		Long verified = player != null ? context.steamIdOf(player.getGameProfile()) : null;

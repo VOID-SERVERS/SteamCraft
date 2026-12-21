@@ -157,7 +157,7 @@ public final class SteamPeople {
 					return;
 				}
 				ResourceLocation id = ResourceLocation.fromNamespaceAndPath("steamcraft", "avatars/" + Long.toUnsignedString(steamId));
-				minecraft.getTextureManager().register(id, Gfx.texture(id.toString(), toImage(loaded)));
+				Gfx.registerTexture(id, toImage(loaded));
 				avatars.put(steamId, new AvatarTexture(id, loaded.width, loaded.height));
 			});
 		});

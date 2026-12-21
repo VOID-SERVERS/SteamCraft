@@ -5,6 +5,7 @@
 	"compatibilityLevel": "${java}",
 	"mixins": [
 		"AdminCommandsMixin",
+		"ConnectionAccessor",
 		"GameProfileCacheMixin",
 		"MinecraftServerMixin",
 		"PlayerListMixin",

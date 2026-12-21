@@ -3,14 +3,12 @@ package dev.steamcraft.common.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 //? if >=1.21.9
 /*import net.minecraft.client.input.MouseButtonEvent;*/
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 import java.util.Collections;
 import java.util.List;
@@ -19,7 +17,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-final class Dropdown<T> extends AbstractWidget {
+final class Dropdown<T> extends Widget {
 	interface Icon<T> {
 		void draw(GuiGraphics graphics, T value, int x, int y, int size);
 	}
@@ -95,11 +93,11 @@ final class Dropdown<T> extends AbstractWidget {
 		listRows = Math.max(1, Math.min(wanted, down ? below : above));
 		listTop = down ? getBottom() : getY() - listRows * ROW;
 		int index = shown.indexOf(selected);
-		scroll = Mth.clamp(index - listRows / 2, 0, Math.max(0, shown.size() - listRows));
+		scroll = Gfx.clamp(index - listRows / 2, 0, Math.max(0, shown.size() - listRows));
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	protected void paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		boolean overHeader = mouseX >= getX() && mouseX < getRight() && mouseY >= getY() && mouseY < getBottom();
 		Ui.button(graphics, getX(), getY(), getWidth(), getHeight(), active, open || overHeader && active);
 		int color = active ? Ui.TEXT : Ui.TEXT_DISABLED;
@@ -191,7 +189,7 @@ final class Dropdown<T> extends AbstractWidget {
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (!overList(mouseX, mouseY)) return false;
-		scroll = Mth.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, shown.size() - listRows));
+		scroll = Gfx.clamp(scroll - (int) Math.signum(scrollY), 0, Math.max(0, shown.size() - listRows));
 		return true;
 	}
 

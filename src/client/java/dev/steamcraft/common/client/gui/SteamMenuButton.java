@@ -33,10 +33,16 @@ public final class SteamMenuButton extends AbstractButton {
 	//?}
 
 	private void open() {
+		Ui.notePress();
 		Minecraft.getInstance().setScreen(new SteamCraftScreen(parent));
 	}
 
-	//? if >=1.21.11 {
+	//? if >=26.4 {
+	/*@Override
+	protected void renderContents(GuiGraphics graphics) {
+		draw(graphics);
+	}
+	*///?} else if >=1.21.11 {
 	/*@Override
 	protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		draw(graphics);
@@ -50,7 +56,11 @@ public final class SteamMenuButton extends AbstractButton {
 
 	private void draw(GuiGraphics graphics) {
 		Minecraft minecraft = Minecraft.getInstance();
+		//? if >=26.4 {
+		/*boolean hovered = active && isHighlighted();
+		*///?} else {
 		boolean hovered = active && isHoveredOrFocused();
+		//?}
 		Ui.button(graphics, getX(), getY(), getWidth(), getHeight(), active, hovered);
 		int shift = active && Ui.pressed(hovered) ? 1 : 0;
 		int color = active ? Ui.TEXT : Ui.TEXT_DISABLED;

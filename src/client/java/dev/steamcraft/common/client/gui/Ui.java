@@ -20,6 +20,9 @@ final class Ui {
 	private static final int OUTLINE = 0xFF0A0D0F;
 	private static final int FIELD = 0xC0080A0C;
 	private static final int BORDER = 0xFF3E4A52;
+	private static final long PRESS_MILLIS = 150;
+
+	private static long lastPress;
 
 	enum Look {
 		NORMAL(0xFF3A4247, 0xFF262C30, 0xFF4A5459, 0xFF323A3E, 0xFF5F6B72, 0xFF14181A),
@@ -51,8 +54,16 @@ final class Ui {
 		Gfx.outline(graphics, x, y, width, height, PANEL_BORDER);
 	}
 
+	static void notePress() {
+		lastPress = System.currentTimeMillis();
+	}
+
 	static boolean pressed(boolean hovered) {
+		//? if >=26.4 {
+		/*return hovered && System.currentTimeMillis() - lastPress < PRESS_MILLIS;
+		*///?} else {
 		return hovered && Minecraft.getInstance().mouseHandler.isLeftPressed();
+		//?}
 	}
 
 	static void button(GuiGraphics graphics, int x, int y, int width, int height, boolean active, boolean hovered) {

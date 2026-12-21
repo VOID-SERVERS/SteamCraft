@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.steamcraft.common.client.SteamPeople;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -14,14 +13,13 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
 
-public final class SteamList extends AbstractWidget {
+public final class SteamList extends Widget {
 	private static final long REFRESH_MILLIS = 500;
 	private static final int HEADER_HEIGHT = 16;
 	private static final int PERSON_HEIGHT = 22;
@@ -82,7 +80,7 @@ public final class SteamList extends AbstractWidget {
 		if (now - refreshedAt < REFRESH_MILLIS) return;
 		refreshedAt = now;
 		rows = source.get();
-		scroll = Mth.clamp(scroll, 0, maxScroll());
+		scroll = Gfx.clamp(scroll, 0, maxScroll());
 	}
 
 	private int rowHeight(Row row) {
@@ -111,7 +109,7 @@ public final class SteamList extends AbstractWidget {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	protected void paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		refreshIfDue();
 		graphics.fill(getX(), getY(), getRight(), getBottom(), 0x70000000);
 		graphics.enableScissor(getX(), getY(), getRight(), getBottom());
@@ -301,7 +299,7 @@ public final class SteamList extends AbstractWidget {
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (!super.isMouseOver(mouseX, mouseY)) return false;
 		PopupMenu.close();
-		scroll = Mth.clamp(scroll - scrollY * PERSON_HEIGHT, 0, maxScroll());
+		scroll = Gfx.clamp(scroll - scrollY * PERSON_HEIGHT, 0, maxScroll());
 		return true;
 	}
 

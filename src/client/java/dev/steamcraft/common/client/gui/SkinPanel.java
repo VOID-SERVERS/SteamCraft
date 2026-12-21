@@ -232,14 +232,14 @@ public final class SkinPanel {
 		updateState();
 	}
 
-	private final class Frame extends AbstractWidget {
+	private final class Frame extends Widget {
 		Frame(ScreenRectangle area) {
 			super(area.left(), area.top(), area.width(), area.height(), CommonComponents.EMPTY);
 			active = false;
 		}
 
 		@Override
-		protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		protected void paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 			Ui.panel(graphics, getX(), getY(), getWidth(), getHeight());
 			graphics.drawString(font, Component.translatable("steamcraft.pause.skin_title"), getX() + PADDING, getY() + PADDING, 0xFFFFFFFF);
 		}

@@ -57,7 +57,6 @@ final class FriendsTab implements Tab {
 		});
 	}
 
-	@Override
 	public Component getTabTitle() {
 		return Component.translatable("steamcraft.tab.friends");
 	}

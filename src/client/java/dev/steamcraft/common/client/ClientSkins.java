@@ -75,7 +75,7 @@ public final class ClientSkins {
 			return null;
 		}
 		ResourceLocation id = ResourceLocation.fromNamespaceAndPath("steamcraft", "skins/" + nextTexture++);
-		client.getTextureManager().register(id, Gfx.texture(id.toString(), image));
+		Gfx.registerTexture(id, image);
 		return id;
 	}
 
@@ -86,7 +86,7 @@ public final class ClientSkins {
 
 	private static void release(Minecraft client, Entry entry) {
 		if (entry == null) return;
-		if (entry.skin != null) client.getTextureManager().release(entry.skin);
-		if (entry.cape != null) client.getTextureManager().release(entry.cape);
+		if (entry.skin != null) Gfx.releaseTexture(entry.skin);
+		if (entry.cape != null) Gfx.releaseTexture(entry.cape);
 	}
 }

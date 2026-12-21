@@ -12,8 +12,9 @@ import dev.steamcraft.core.config.SkinSource;
 import dev.steamcraft.core.config.SteamCraftConfig;
 import dev.steamcraft.common.SteamRuntime;
 import dev.steamcraft.common.Platform;
+import dev.steamcraft.common.Args;
+import dev.steamcraft.common.Suggest;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 
 import java.io.IOException;
@@ -34,11 +35,11 @@ final class SkinCommands<S> {
 		return literal("skin")
 				.executes(this::show)
 				.then(literal("mojang").executes(c -> setSkin(c, SkinSource.MOJANG, "Your skin now comes from your Minecraft account.")))
-				.then(literal("file").then(argument("path", StringArgumentType.greedyString())
-						.suggests((c, b) -> pngFiles(b, true))
+				.then(literal("file").then(argument("path", Args.greedy())
+						.suggests(Suggest.local(b -> pngFiles(b, true)))
 						.executes(c -> pickFile(c, true))))
-				.then(literal("model").then(argument("model", StringArgumentType.word())
-						.suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"classic", "slim"}, b))
+				.then(literal("model").then(argument("model", Args.word())
+						.suggests(Suggest.local(b -> Suggest.matching(new String[]{"classic", "slim"}, b)))
 						.executes(this::model)))
 				.then(literal("reset").executes(c -> setSkin(c, SkinSource.NONE, "Skin reset: others see the default skin.")));
 	}
@@ -47,8 +48,8 @@ final class SkinCommands<S> {
 		return literal("cape")
 				.executes(this::show)
 				.then(literal("mojang").executes(c -> setCape(c, SkinSource.MOJANG, "Your cape now comes from your Minecraft account.")))
-				.then(literal("file").then(argument("path", StringArgumentType.greedyString())
-						.suggests((c, b) -> pngFiles(b, false))
+				.then(literal("file").then(argument("path", Args.greedy())
+						.suggests(Suggest.local(b -> pngFiles(b, false)))
 						.executes(c -> pickFile(c, false))))
 				.then(literal("reset").executes(c -> setCape(c, SkinSource.NONE, "Cape removed.")));
 	}
@@ -149,7 +150,7 @@ final class SkinCommands<S> {
 
 	private static CompletableFuture<Suggestions> pngFiles(SuggestionsBuilder builder, boolean skin) {
 		String dir = skin ? SkinChoice.SKINS_DIR : SkinChoice.CAPES_DIR;
-		return SharedSuggestionProvider.suggest(SkinChoice.folderPngs(skin).stream().map(p -> dir + "/" + p.getFileName()), builder);
+		return Suggest.matching(SkinChoice.folderPngs(skin).stream().map(p -> dir + "/" + p.getFileName()), builder);
 	}
 
 	private LiteralArgumentBuilder<S> literal(String name) {

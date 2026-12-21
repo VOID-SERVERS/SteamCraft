@@ -13,11 +13,11 @@ public final class LoginQuery {
 	}
 
 	static void start(SteamLoginHandler handler) {
-		byte[] request = SteamLogin.start(handler);
-		if (request == null) return;
+		SteamLogin.Query query = SteamLogin.start(handler);
+		if (query == null) return;
 		int transactionId = ThreadLocalRandom.current().nextInt(Integer.MAX_VALUE);
 		handler.steamcraft$setQueryId(transactionId);
-		handler.steamcraft$connection().send(new ClientboundCustomQueryPacket(transactionId, new RawQueryPayload(request)));
+		handler.steamcraft$connection().send(new ClientboundCustomQueryPacket(transactionId, new RawQueryPayload(query.channel(), query.data())));
 	}
 
 	public static boolean answered(MinecraftServer server, SteamLoginHandler handler, ServerboundCustomQueryAnswerPacket packet) {

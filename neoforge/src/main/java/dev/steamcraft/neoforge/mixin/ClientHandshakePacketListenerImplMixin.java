@@ -1,5 +1,6 @@
 package dev.steamcraft.neoforge.mixin;
 
+import dev.steamcraft.common.SteamLogin;
 import dev.steamcraft.common.client.ClientSteam;
 import dev.steamcraft.neoforge.RawQueryPayload;
 import net.minecraft.client.multiplayer.ClientHandshakePacketListenerImpl;
@@ -26,7 +27,7 @@ abstract class ClientHandshakePacketListenerImplMixin {
 		ci.cancel();
 		int transactionId = packet.transactionId();
 		ClientSteam.answerAuthQuery(connection.getRemoteAddress()).thenAccept(response ->
-				connection.send(new ServerboundCustomQueryAnswerPacket(transactionId, new RawQueryPayload(response))));
+				connection.send(new ServerboundCustomQueryAnswerPacket(transactionId, new RawQueryPayload(SteamLogin.CHANNEL, response))));
 	}
 
 	@Inject(method = "onDisconnect", at = @At("HEAD"))

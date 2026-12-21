@@ -9,8 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9
-/*import net.minecraft.client.input.MouseButtonEvent;*/
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -21,7 +19,7 @@ import net.minecraft.world.level.GameType;
 import java.util.List;
 import java.util.Locale;
 
-public final class HostSettingsScreen extends Screen {
+public final class HostSettingsScreen extends SteamScreen {
 	private static final int PANEL_WIDTH = 340;
 	private static final int PADDING = 10;
 	private static final int GAP = 6;
@@ -122,21 +120,9 @@ public final class HostSettingsScreen extends Screen {
 		minecraft.setScreen(parent);
 	}
 
-	//? if >=1.21.9 {
-	/*@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		return Gfx.clickPopup(event.x(), event.y()) || super.mouseClicked(event, doubleClick);
-	}
-	*///?} else {
 	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		return Gfx.clickPopup(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
-	}
-	//?}
-
-	@Override
-	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.renderBackground(graphics, mouseX, mouseY, partialTick);
+	protected void paintBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		vanillaBackground(graphics, mouseX, mouseY, partialTick);
 		Ui.panel(graphics, panelX, panelY, panelWidth, panelHeight);
 		graphics.fill(panelX + 1, panelY + 1, panelX + panelWidth - 1, panelY + 21, 0x40000000);
 		graphics.fill(panelX + 1, panelY + 21, panelX + panelWidth - 1, panelY + 22, Ui.SEPARATOR);
@@ -145,15 +131,13 @@ public final class HostSettingsScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.render(graphics, mouseX, mouseY, partialTick);
+	protected void paintForeground(GuiGraphics graphics, int mouseX, int mouseY) {
 		int y = panelY + 82;
 		int textWidth = panelWidth - 2 * PADDING;
 		y = paragraph(graphics, Component.translatable("steamcraft.host.about_access." + access.id(), Invites.VALID_MINUTES), y, textWidth, 0xFFC0C0C0);
 		y = paragraph(graphics, Component.translatable(cheats ? "steamcraft.host.about_cheats.on" : "steamcraft.host.about_cheats.off"), y + 4, textWidth, 0xFFC0C0C0);
 		y = paragraph(graphics, Component.translatable("steamcraft.host.about_ops"), y + 4, textWidth, Ui.TEXT_DIM);
 		if (error != null) paragraph(graphics, error, y + 6, textWidth, 0xFFFF5555);
-		Gfx.drawOverlays(graphics, mouseX, mouseY);
 	}
 
 	private int paragraph(GuiGraphics graphics, Component text, int y, int textWidth, int color) {
@@ -162,12 +146,6 @@ public final class HostSettingsScreen extends Screen {
 			y += font.lineHeight + 1;
 		}
 		return y;
-	}
-
-	@Override
-	public void removed() {
-		Gfx.closePopup();
-		super.removed();
 	}
 
 	@Override

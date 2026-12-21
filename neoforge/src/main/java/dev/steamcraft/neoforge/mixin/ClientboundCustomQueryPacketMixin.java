@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class ClientboundCustomQueryPacketMixin {
 	@Inject(method = "readPayload", at = @At("HEAD"), cancellable = true)
 	private static void steamcraft$readSteamQuery(ResourceLocation id, FriendlyByteBuf buf, CallbackInfoReturnable<CustomQueryPayload> cir) {
-		if (id.equals(SteamLogin.CHANNEL)) cir.setReturnValue(RawQueryPayload.read(buf));
+		if (id.equals(SteamLogin.CHANNEL)) cir.setReturnValue(RawQueryPayload.read(id, buf));
 	}
 }

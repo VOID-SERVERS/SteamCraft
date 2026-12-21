@@ -6,7 +6,6 @@ import dev.steamcraft.common.client.SteamPeople;
 import dev.steamcraft.core.steam.SteamClient;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -18,7 +17,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-final class SideBar extends AbstractWidget {
+final class SideBar extends Widget {
 	static final int WIDTH = 100;
 	static final int NARROW_WIDTH = 24;
 	static final int FOOTER_HEIGHT = 28;
@@ -27,7 +26,7 @@ final class SideBar extends AbstractWidget {
 	private static final int ACCOUNT_HEIGHT = 26;
 	private static final int AVATAR = 16;
 
-	record Entry(Tab tab, String icon) {
+	record Entry(Tab tab, String icon, Component title) {
 	}
 
 	private final Font font;
@@ -59,7 +58,7 @@ final class SideBar extends AbstractWidget {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	protected void paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		Ui.panel(graphics, getX(), getY(), getWidth(), getHeight());
 		if (!narrow) graphics.drawString(font, getMessage(), getX() + 7, getY() + 7, 0xFFFFFFFF);
 		Component tooltip = null;
@@ -76,10 +75,10 @@ final class SideBar extends AbstractWidget {
 			int color = selected || hovered ? Ui.TEXT : 0xFFB0B0B0;
 			if (narrow) {
 				graphics.drawCenteredString(font, entry.icon(), getX() + getWidth() / 2, y + 6, color);
-				if (hovered) tooltip = entry.tab().getTabTitle();
+				if (hovered) tooltip = entry.title();
 			} else {
 				graphics.drawString(font, entry.icon(), getX() + 8, y + 6, color);
-				graphics.drawString(font, Gfx.fit(font, entry.tab().getTabTitle(), getWidth() - 30), getX() + 22, y + 6, color);
+				graphics.drawString(font, Gfx.fit(font, entry.title(), getWidth() - 30), getX() + 22, y + 6, color);
 			}
 			y += ENTRY_HEIGHT;
 		}

@@ -9,7 +9,6 @@ import dev.steamcraft.core.steam.SteamClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 //? if >=1.21.9
@@ -17,7 +16,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -25,7 +23,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-final class SettingsList extends AbstractWidget {
+final class SettingsList extends Widget {
 	private static final int SECTION_HEIGHT = 18;
 	private static final int ACCOUNT_HEIGHT = 32;
 	private static final int PADDING = 6;
@@ -110,8 +108,8 @@ final class SettingsList extends AbstractWidget {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		scroll = Mth.clamp(scroll, 0, maxScroll());
+	protected void paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		scroll = Gfx.clamp(scroll, 0, maxScroll());
 		graphics.enableScissor(getX(), getY(), getRight(), getBottom());
 		boolean overList = !PopupMenu.isOpen() && isMouseOver(mouseX, mouseY);
 		int y = getY() + 2 - (int) scroll;
@@ -273,7 +271,7 @@ final class SettingsList extends AbstractWidget {
 	public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
 		if (!super.isMouseOver(mouseX, mouseY)) return false;
 		PopupMenu.close();
-		scroll = Mth.clamp(scroll - scrollY * SCROLL_STEP, 0, maxScroll());
+		scroll = Gfx.clamp(scroll - scrollY * SCROLL_STEP, 0, maxScroll());
 		return true;
 	}
 

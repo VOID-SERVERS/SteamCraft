@@ -4,7 +4,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 //? if >=1.21.9
@@ -16,7 +15,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-final class Segmented<T> extends AbstractWidget {
+final class Segmented<T> extends Widget {
 	private final List<T> values;
 	private final Function<T, Component> label;
 	private final Supplier<T> value;
@@ -35,7 +34,7 @@ final class Segmented<T> extends AbstractWidget {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	protected void paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		Font font = Minecraft.getInstance().font;
 		T selected = value.get();
 		for (int i = 0; i < values.size(); i++) {

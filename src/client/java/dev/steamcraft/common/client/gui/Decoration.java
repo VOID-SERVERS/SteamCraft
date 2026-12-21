@@ -1,13 +1,12 @@
 package dev.steamcraft.common.client.gui;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.CommonComponents;
 
 import java.util.function.Consumer;
 
-final class Decoration extends AbstractWidget {
+final class Decoration extends Widget {
 	private final Consumer<GuiGraphics> painter;
 
 	Decoration(Consumer<GuiGraphics> painter) {
@@ -17,7 +16,7 @@ final class Decoration extends AbstractWidget {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	protected void paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		painter.accept(graphics);
 	}
 

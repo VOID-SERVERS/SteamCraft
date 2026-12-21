@@ -1,11 +1,11 @@
 package dev.steamcraft.common.client.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -16,27 +16,114 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
+//? if >=26.4 {
+/*import java.util.HashMap;
+import java.util.Map;
+*///?}
 import java.util.function.Consumer;
-import java.util.function.Function;
 //? if <1.21.5
 import com.mojang.blaze3d.systems.RenderSystem;
-//? if >=1.21.6 {
+//? if >=26.4 {
+/*import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+*///?} else if >=1.21.6 {
 /*import net.minecraft.client.renderer.RenderPipelines;
 *///?} else if >=1.21.2 {
 /*import net.minecraft.client.renderer.RenderType;
 *///?}
+//? if <26.4
+import net.minecraft.client.renderer.texture.DynamicTexture;
 //? if >=1.21.2
 /*import net.minecraft.util.ARGB;*/
 
 public final class Gfx {
 	private static final List<Consumer<GuiGraphics>> OVERLAYS = new ArrayList<>();
+	//? if >=26.4
+	/*private static final Map<ResourceLocation, TextureResources> TEXTURES = new HashMap<>();*/
 
 	private Gfx() {
 	}
 
+	public static final class LiveTexture {
+		private final ResourceLocation id;
+		private final NativeImage image;
+		//? if >=26.4 {
+		/*private final TextureResources resources;
+		*///?} else {
+		private final DynamicTexture texture;
+		//?}
+
+		public LiveTexture(ResourceLocation id, NativeImage image) {
+			this.id = id;
+			this.image = image;
+			//? if >=26.4 {
+			/*releaseTexture(id);
+			resources = TextureResources.from2dImage(id::toString, image);
+			TEXTURES.put(id, resources);
+			Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
+			*///?} else if >=1.21.5 {
+			/*texture = new DynamicTexture(id::toString, image);
+			Minecraft.getInstance().getTextureManager().register(id, texture);
+			*///?} else {
+			texture = new DynamicTexture(image);
+			Minecraft.getInstance().getTextureManager().register(id, texture);
+			//?}
+		}
+
+		public NativeImage image() {
+			return image;
+		}
+
+		public void upload() {
+			//? if >=26.4 {
+			/*image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), resources.texture());
+			*///?} else {
+			texture.upload();
+			//?}
+		}
+
+		public void release() {
+			releaseTexture(id);
+			//? if >=26.4
+			/*image.close();*/
+		}
+	}
+
+	public static void registerTexture(ResourceLocation id, NativeImage image) {
+		//? if >=26.4 {
+		/*releaseTexture(id);
+		TextureResources resources = TextureResources.from2dImage(id::toString, image);
+		image.close();
+		TEXTURES.put(id, resources);
+		Minecraft.getInstance().getTextureManager().registerProvider(id, new ExternalTextureProvider(resources));
+		*///?} else {
+		new LiveTexture(id, image);
+		//?}
+	}
+
+	public static void releaseTexture(ResourceLocation id) {
+		Minecraft.getInstance().getTextureManager().release(id);
+		//? if >=26.4 {
+		/*TextureResources resources = TEXTURES.remove(id);
+		if (resources != null) resources.close();
+		*///?}
+	}
+
+	public static int clamp(int value, int min, int max) {
+		return value < min ? min : Math.min(value, max);
+	}
+
+	public static double clamp(double value, double min, double max) {
+		return value < min ? min : Math.min(value, max);
+	}
+
 	public static void blit(GuiGraphics graphics, ResourceLocation texture, int x, int y, int width, int height,
 							float u, float v, int regionWidth, int regionHeight, int textureWidth, int textureHeight) {
-		//? if >=1.21.6 {
+		//? if >=26.4 {
+		/*graphics.blit(GuiPipeline.TEXTURED, texture, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight);
+		*///?} else if >=1.21.6 {
 		/*graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight);
 		*///?} else if >=1.21.2 {
 		/*graphics.blit(RenderType::guiTextured, texture, x, y, u, v, width, height, regionWidth, regionHeight, textureWidth, textureHeight);
@@ -46,7 +133,9 @@ public final class Gfx {
 	}
 
 	public static void sprite(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
-		//? if >=1.21.6 {
+		//? if >=26.4 {
+		/*graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x, y, width, height);
+		*///?} else if >=1.21.6 {
 		/*graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height);
 		*///?} else if >=1.21.2 {
 		/*graphics.blitSprite(RenderType::guiTextured, sprite, x, y, width, height);
@@ -62,14 +151,6 @@ public final class Gfx {
 		/*graphics.submitOutline(x, y, width, height, color);
 		*///?} else {
 		graphics.renderOutline(x, y, width, height, color);
-		//?}
-	}
-
-	public static <T> CycleButton.Builder<T> cycle(Function<T, Component> label, T initial) {
-		//? if >=1.21.11 {
-		/*return CycleButton.builder(label, initial);
-		*///?} else {
-		return CycleButton.builder(label).withInitialValue(initial);
 		//?}
 	}
 
@@ -91,6 +172,32 @@ public final class Gfx {
 		/*graphics.setTooltipForNextFrame(lines, x, y);
 		*///?} else {
 		graphics.renderTooltip(font, lines, x, y);
+		//?}
+	}
+
+	public static boolean isVisible(AbstractWidget widget) {
+		//? if >=26.4 {
+		/*return widget.isVisible();
+		*///?} else {
+		return widget.visible;
+		//?}
+	}
+
+	public static void setVisible(AbstractWidget widget, boolean visible) {
+		//? if >=26.4 {
+		/*widget.setVisible(visible);
+		*///?} else {
+		widget.visible = visible;
+		//?}
+	}
+
+	public static double guiMouseX() {
+		Minecraft minecraft = Minecraft.getInstance();
+		Window window = minecraft.getWindow();
+		//? if >=26.4 {
+		/*return minecraft.mouseHandler.getScaledXPos(window);
+		*///?} else {
+		return minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
 		//?}
 	}
 
@@ -151,14 +258,11 @@ public final class Gfx {
 	}
 
 	public static void playClick() {
-		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-	}
-
-	public static DynamicTexture texture(String name, NativeImage image) {
-		//? if >=1.21.5 {
-		/*return new DynamicTexture(() -> name, image);
+		Ui.notePress();
+		//? if >=26.4 {
+		/*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
 		*///?} else {
-		return new DynamicTexture(image);
+		Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
 		//?}
 	}
 

@@ -5,7 +5,6 @@ import dev.steamcraft.core.Log;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 
@@ -64,8 +63,7 @@ final class EndPortalBackground {
 	private Sampler sky;
 	private Sampler portal;
 	private boolean unavailable;
-	private NativeImage image;
-	private DynamicTexture texture;
+	private Gfx.LiveTexture texture;
 	private long paintedAt;
 	private CompletableFuture<Frame> painting;
 
@@ -86,11 +84,9 @@ final class EndPortalBackground {
 		int pixel = Math.max(2, (width + MAX_IMAGE_WIDTH - 1) / MAX_IMAGE_WIDTH);
 		int imageWidth = Math.max(1, (width + pixel - 1) / pixel);
 		int imageHeight = Math.max(1, (height + pixel - 1) / pixel);
-		if (image == null || image.getWidth() != imageWidth || image.getHeight() != imageHeight) {
+		if (texture == null || texture.image().getWidth() != imageWidth || texture.image().getHeight() != imageHeight) {
 			close();
-			image = new NativeImage(imageWidth, imageHeight, false);
-			texture = Gfx.texture(TEXTURE.toString(), image);
-			minecraft.getTextureManager().register(TEXTURE, texture);
+			texture = new Gfx.LiveTexture(TEXTURE, new NativeImage(imageWidth, imageHeight, false));
 			paintedAt = 0;
 		}
 		showPaintedFrame();
@@ -109,6 +105,7 @@ final class EndPortalBackground {
 		if (painting == null || !painting.isDone()) return;
 		Frame frame = painting.isCompletedExceptionally() ? null : painting.join();
 		painting = null;
+		NativeImage image = texture.image();
 		if (frame == null || frame.width() != image.getWidth() || frame.height() != image.getHeight()) return;
 		for (int y = 0; y < frame.height(); y++) {
 			for (int x = 0; x < frame.width(); x++) Gfx.setArgb(image, x, y, frame.argb()[y * frame.width() + x]);
@@ -181,8 +178,7 @@ final class EndPortalBackground {
 	void close() {
 		painting = null;
 		if (texture == null) return;
-		minecraft.getTextureManager().release(TEXTURE);
+		texture.release();
 		texture = null;
-		image = null;
 	}
 }

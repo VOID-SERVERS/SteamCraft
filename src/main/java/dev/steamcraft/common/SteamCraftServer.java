@@ -14,6 +14,7 @@ import dev.steamcraft.core.config.CoopAccess;
 import dev.steamcraft.core.config.SteamCraftConfig;
 import dev.steamcraft.core.identity.PlayerUuids;
 import dev.steamcraft.core.identity.SteamIds;
+import dev.steamcraft.core.proxy.VelocityForwarding;
 import dev.steamcraft.core.skin.SkinStore;
 import dev.steamcraft.core.steam.SteamClient;
 import dev.steamcraft.core.steam.SteamServer;
@@ -48,6 +49,8 @@ public final class SteamCraftServer {
 
 	private final MinecraftServer server;
 	private final boolean steamMode;
+	private final boolean behindProxy;
+	private final byte[] proxySecret;
 	private final NameClaims names;
 	private final LoginGate gate;
 	private final ActiveSessions sessions = new ActiveSessions();
@@ -69,11 +72,13 @@ public final class SteamCraftServer {
 		this.server = server;
 		SteamCraftConfig config = SteamRuntime.config();
 		steamMode = isSteamMode(server);
+		behindProxy = steamMode && config.proxy.enabled;
+		proxySecret = behindProxy && config.proxy.hasSecret() ? VelocityForwarding.secret(config.proxy.velocitySecret) : null;
 		Path dir = server.isDedicatedServer() ? steamDir(server) : server.getWorldPath(LevelResource.ROOT).resolve(STEAM_DIR);
 		names = new NameClaims(dir.resolve("names.json"));
 		operators = server.isDedicatedServer() ? null : new CoopOperators(dir.resolve("ops.json"));
 		hostSteam = server.isDedicatedServer() ? null : SteamRuntime.client();
-		steamServer = steamMode ? startGameServer(server, config) : null;
+		steamServer = steamMode && !behindProxy ? startGameServer(server, config) : null;
 		validator = hostSteam != null ? hostSteam.validator() : steamServer != null ? steamServer.validator() : null;
 		gate = new LoginGate(names, validator);
 		access = config.coop.access;
@@ -82,8 +87,19 @@ public final class SteamCraftServer {
 		if (!server.isDedicatedServer()) return;
 		if (!steamMode) {
 			Log.info("SteamCraft: online-mode is on, players sign in with Mojang as usual");
+			if (config.proxy.enabled) Log.warn("SteamCraft: proxy.enabled is true but online-mode is on, so the proxy settings are ignored");
 			return;
 		}
+		if (behindProxy) {
+			if (proxySecret == null) Log.warn("SteamCraft: proxy.enabled is true but proxy.velocitySecret is empty, so every login is refused."
+					+ " Put the proxy's forwarding secret there.");
+			Log.info("SteamCraft: behind a Velocity proxy. Only logins forwarded by the proxy with the matching secret are accepted;"
+					+ " the proxy signs players in through Steam. Whitelist, operators and bans are in " + STEAM_DIR + "/");
+			warnAboutOtherPlayerData();
+			return;
+		}
+		if (config.proxy.hasSecret()) Log.warn("SteamCraft: proxy.velocitySecret is set but proxy.enabled is false, so the server ignores the proxy"
+				+ " and signs players in through Steam itself. Set proxy.enabled to true if it runs behind Velocity.");
 		Log.info("SteamCraft: online-mode is off, players sign in through Steam. Whitelist, operators and bans are in "
 				+ STEAM_DIR + "/ (whitelist.json, ops.json, banned-players.json)");
 		if (validator == null) Log.warn("SteamCraft: Steam is unavailable, so every login will be refused");
@@ -174,6 +190,14 @@ public final class SteamCraftServer {
 		return steamMode;
 	}
 
+	public boolean behindProxy() {
+		return behindProxy;
+	}
+
+	public byte[] proxySecret() {
+		return proxySecret;
+	}
+
 	public boolean skinsEnabled() {
 		return steamMode || !server.isDedicatedServer();
 	}
@@ -245,6 +269,7 @@ public final class SteamCraftServer {
 
 	public String steamStatus() {
 		if (hostSteam != null) return "host client";
+		if (behindProxy) return proxySecret != null ? "checked by the Velocity proxy" : "proxy secret missing, logins refused";
 		if (steamServer != null) return steamServer.isLoggedOn() ? "game server (logged on)" : "game server (logging on)";
 		return steamMode ? "unavailable" : "not used";
 	}

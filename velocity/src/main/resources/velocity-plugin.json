@@ -1,0 +1,9 @@
+{
+	"id": "steamcraft",
+	"name": "SteamCraft",
+	"version": "${version}",
+	"description": "Steam sign-in for Velocity: players sign in through Steam, modded and vanilla backends get their Steam identity.",
+	"authors": ["WineInjir"],
+	"dependencies": [],
+	"main": "dev.steamcraft.velocity.SteamCraftVelocity"
+}

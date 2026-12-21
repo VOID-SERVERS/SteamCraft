@@ -25,7 +25,7 @@ abstract class ServerLoginPacketListenerImplMixin implements SteamLoginHandler {
 	Connection connection;
 	@Shadow
 	String requestedUsername;
-	@Shadow
+	@Shadow(aliases = "resolvedUserProfile")
 	private GameProfile authenticatedProfile;
 
 	@Unique

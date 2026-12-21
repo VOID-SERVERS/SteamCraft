@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -62,8 +61,8 @@ final class PopupMenu {
 		}
 		width = Math.max(minWidth, width + 10);
 		Window window = Minecraft.getInstance().getWindow();
-		int x = Mth.clamp(left, 0, Math.max(0, window.getGuiScaledWidth() - width));
-		int y = Mth.clamp(top, 0, Math.max(0, window.getGuiScaledHeight() - height));
+		int x = Gfx.clamp(left, 0, Math.max(0, window.getGuiScaledWidth() - width));
+		int y = Gfx.clamp(top, 0, Math.max(0, window.getGuiScaledHeight() - height));
 		shown = new PopupMenu(font, tidy, x, y, width, height);
 	}
 

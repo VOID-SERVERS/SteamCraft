@@ -13,8 +13,9 @@ import dev.steamcraft.core.steam.SteamClient;
 import dev.steamcraft.core.steam.SteamFriend;
 import dev.steamcraft.common.SteamCraftServer;
 import dev.steamcraft.common.SteamRuntime;
+import dev.steamcraft.common.Args;
+import dev.steamcraft.common.Suggest;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -47,19 +48,19 @@ public final class ClientCommands<S> {
 				.then(literal("host")
 						.executes(c -> host(c, SteamRuntime.config().coop.access, false))
 						.then(literal("cheats").executes(c -> host(c, SteamRuntime.config().coop.access, true)))
-						.then(argument("access", StringArgumentType.word())
-								.suggests((c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(CoopAccess.values()).map(CoopAccess::id), b))
+						.then(argument("access", Args.word())
+								.suggests(Suggest.local(b -> Suggest.matching(Arrays.stream(CoopAccess.values()).map(CoopAccess::id), b)))
 								.executes(c -> hostWithAccess(c, false))
 								.then(literal("cheats").executes(c -> hostWithAccess(c, true)))))
-				.then(literal("invite").then(argument("friend", StringArgumentType.greedyString())
-						.suggests((c, b) -> SharedSuggestionProvider.suggest(friends().values(), b))
+				.then(literal("invite").then(argument("friend", Args.greedy())
+						.suggests(Suggest.local(b -> Suggest.matching(friends().values(), b)))
 						.executes(this::invite)))
 				.then(literal("unhost").executes(this::unhost))
-				.then(literal("op").then(argument("player", StringArgumentType.greedyString())
-						.suggests((c, b) -> SharedSuggestionProvider.suggest(operatorCandidates(), b))
+				.then(literal("op").then(argument("player", Args.greedy())
+						.suggests(Suggest.local(b -> Suggest.matching(operatorCandidates(), b)))
 						.executes(this::op)))
-				.then(literal("deop").then(argument("player", StringArgumentType.greedyString())
-						.suggests((c, b) -> SharedSuggestionProvider.suggest(operatorNames(), b))
+				.then(literal("deop").then(argument("player", Args.greedy())
+						.suggests(Suggest.local(b -> Suggest.matching(operatorNames(), b)))
 						.executes(this::deop)))
 				.then(literal("ops").executes(this::ops))
 				.then(literal("id").executes(this::id))

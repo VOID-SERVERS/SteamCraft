@@ -1,0 +1,64 @@
+plugins {
+	id 'java'
+}
+
+group = project.maven_group
+version = project.mod_version
+
+repositories {
+	mavenCentral()
+	maven {
+		name = 'PaperMC'
+		url = 'https://repo.papermc.io/repository/maven-public/'
+	}
+}
+
+configurations {
+	bundle
+}
+
+dependencies {
+	compileOnly "com.velocitypowered:velocity-api:${project.velocity_api_version}"
+	implementation project(':core')
+	bundle project(':core')
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 25
+	options.encoding = 'UTF-8'
+}
+
+base {
+	archivesName = 'sc-velocity'
+}
+
+processResources {
+	def values = [version: project.version]
+	inputs.properties values
+	filesMatching('velocity-plugin.json') {
+		expand values
+	}
+}
+
+jar {
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	inputs.files(configurations.bundle)
+	from({ configurations.bundle.collect { it.isDirectory() ? it : zipTree(it) } }) {
+		exclude 'META-INF/**'
+	}
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_steamcraft" }
+	}
+}
+
+def collectJar = tasks.register('collectJar', Copy) {
+	from(tasks.named('jar'))
+	into(rootProject.layout.buildDirectory.dir('libs'))
+}
+tasks.named('build') { finalizedBy(collectJar) }

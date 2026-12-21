@@ -3,7 +3,6 @@ package dev.steamcraft.common.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 //? if >=1.21.9 {
@@ -12,7 +11,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 *///?}
 import net.minecraft.network.chat.Component;
 
-class FlatButton extends AbstractWidget {
+class FlatButton extends Widget {
 	private final Runnable onPress;
 	private Ui.Look look = Ui.Look.NORMAL;
 
@@ -27,7 +26,7 @@ class FlatButton extends AbstractWidget {
 	}
 
 	@Override
-	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	protected void paint(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		drawFace(graphics, active && (isHovered() || isFocused()));
 	}
 

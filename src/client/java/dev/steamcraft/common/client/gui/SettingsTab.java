@@ -49,7 +49,6 @@ final class SettingsTab implements Tab {
 		));
 	}
 
-	@Override
 	public Component getTabTitle() {
 		return Component.translatable("steamcraft.tab.settings");
 	}

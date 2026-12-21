@@ -23,6 +23,8 @@ class SteamCraftConfigTest {
 		assertEquals(SkinSource.MOJANG, config.skin.cape);
 		assertFalse(config.presence.showWorldName, "world names stay private unless the player chooses");
 		assertTrue(config.ui.backgroundParallax);
+		assertFalse(config.proxy.enabled, "a server trusts a proxy only when the owner turns it on");
+		assertFalse(config.proxy.hasSecret());
 		assertTrue(Files.isRegularFile(file));
 	}
 

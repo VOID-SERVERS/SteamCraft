@@ -55,7 +55,7 @@ jobs:
       - name: Check the jars
         run: |
           versions=$(grep -E "^\s*versions " settings.gradle | grep -o "'[^']*'" | wc -l)
-          expected=$((versions * 2))
+          expected=$((versions * 2 + 1))
           count=$(ls build/libs/sc-*-${{ steps.tag.outputs.version }}.jar | wc -l)
           ls -l build/libs
           if [ "${count}" -ne "${expected}" ]; then

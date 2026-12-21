@@ -34,7 +34,7 @@ final class SkinThumbnails {
 			}
 			Entry known = ENTRIES.get(file);
 			if (known != null && known.modified() == modified) continue;
-			if (known != null && known.texture() != null) minecraft.getTextureManager().release(known.texture());
+			if (known != null && known.texture() != null) Gfx.releaseTexture(known.texture());
 			ENTRIES.put(file, load(minecraft, file, modified));
 		}
 	}
@@ -46,7 +46,7 @@ final class SkinThumbnails {
 			int width = image.getWidth();
 			int height = image.getHeight();
 			ResourceLocation id = ResourceLocation.fromNamespaceAndPath("steamcraft", "thumbnails/" + nextId++);
-			minecraft.getTextureManager().register(id, Gfx.texture(id.toString(), image));
+			Gfx.registerTexture(id, image);
 			return new Entry(modified, id, width, height);
 		} catch (IOException e) {
 			return new Entry(modified, null, 0, 0);
@@ -55,7 +55,7 @@ final class SkinThumbnails {
 
 	static ResourceLocation loadPreview(byte[] png, ResourceLocation id) {
 		try {
-			Minecraft.getInstance().getTextureManager().register(id, Gfx.texture(id.toString(), NativeImage.read(png)));
+			Gfx.registerTexture(id, NativeImage.read(png));
 			return id;
 		} catch (IOException e) {
 			return null;

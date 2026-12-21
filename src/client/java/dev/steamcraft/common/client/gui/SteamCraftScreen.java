@@ -1,7 +1,6 @@
 package dev.steamcraft.common.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Window;
 import dev.steamcraft.common.SteamRuntime;
 import dev.steamcraft.common.client.SteamOverlay;
 import dev.steamcraft.core.steam.SteamClient;
@@ -11,17 +10,15 @@ import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=1.21.9 {
-/*import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-*///?}
+//? if >=1.21.9
+/*import net.minecraft.client.input.KeyEvent;*/
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 import java.nio.file.Path;
 import java.util.List;
 
-public final class SteamCraftScreen extends Screen {
+public final class SteamCraftScreen extends SteamScreen {
 	private static final int MARGIN = 6;
 	private static final int NARROW_BELOW = 320;
 
@@ -47,9 +44,9 @@ public final class SteamCraftScreen extends Screen {
 		SettingsTab settingsTab = new SettingsTab();
 		tabs = List.of(friendsTab, skinTab, settingsTab);
 		sideBar = new SideBar(font, List.of(
-				new SideBar.Entry(friendsTab, "☺"),
-				new SideBar.Entry(skinTab, "♙"),
-				new SideBar.Entry(settingsTab, "⚙")
+				new SideBar.Entry(friendsTab, "☺", friendsTab.getTabTitle()),
+				new SideBar.Entry(skinTab, "♙", skinTab.getTabTitle()),
+				new SideBar.Entry(settingsTab, "⚙", settingsTab.getTabTitle())
 		), tabManager::getCurrentTab, this::select, SteamCraftScreen::openOwnProfile);
 		addRenderableWidget(sideBar);
 		back = addRenderableWidget(new FlatButton(backLabel(), this::onClose));
@@ -89,11 +86,6 @@ public final class SteamCraftScreen extends Screen {
 
 	//? if >=1.21.9 {
 	/*@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		return PopupMenu.consumeClick(event.x(), event.y()) || super.mouseClicked(event, doubleClick);
-	}
-
-	@Override
 	public boolean keyPressed(KeyEvent event) {
 		if (event.key() == InputConstants.KEY_ESCAPE && PopupMenu.isOpen()) {
 			PopupMenu.close();
@@ -106,11 +98,6 @@ public final class SteamCraftScreen extends Screen {
 		return super.keyPressed(event);
 	}
 	*///?} else {
-	@Override
-	public boolean mouseClicked(double mouseX, double mouseY, int button) {
-		return PopupMenu.consumeClick(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
-	}
-
 	@Override
 	public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
 		if (keyCode == InputConstants.KEY_ESCAPE && PopupMenu.isOpen()) {
@@ -137,29 +124,20 @@ public final class SteamCraftScreen extends Screen {
 	}
 
 	@Override
-	public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+	protected void paintBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		boolean parallax = SteamRuntime.config().ui.backgroundParallax;
 		background.draw(graphics, width, height, parallax ? mouseX : width / 2, parallax ? mouseY : height / 2);
 		Ui.panel(graphics, content.left(), content.top(), content.width(), content.height());
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		super.render(graphics, mouseX, mouseY, partialTick);
-		Gfx.drawOverlays(graphics, mouseX, mouseY);
-	}
-
-	@Override
 	public void onFilesDrop(List<Path> files) {
 		if (tabManager.getCurrentTab() != skinTab) return;
-		Window window = minecraft.getWindow();
-		double mouseX = minecraft.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth();
-		skinTab.filesDropped(files, mouseX < content.left() + content.width() / 2.0);
+		skinTab.filesDropped(files, Gfx.guiMouseX() < content.left() + content.width() / 2.0);
 	}
 
 	@Override
 	public void removed() {
-		PopupMenu.close();
 		background.close();
 		super.removed();
 	}

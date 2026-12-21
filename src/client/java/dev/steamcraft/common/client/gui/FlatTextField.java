@@ -6,7 +6,6 @@ import net.minecraft.client.gui.components.EditBox;
 //? if >=1.21.9
 /*import net.minecraft.client.input.MouseButtonEvent;*/
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 
 final class FlatTextField extends EditBox {
 	private static final int PADDING_X = 5;
@@ -29,15 +28,23 @@ final class FlatTextField extends EditBox {
 		setRectangle(width - 2 * PADDING_X, 9, x + PADDING_X, y + (height - 8) / 2);
 	}
 
+	//? if >=26.4 {
+	/*@Override
+	public void renderWidget(GuiGraphics graphics) {
+		Ui.field(graphics, frameX, frameY, frameWidth, frameHeight, isFocused(), isMouseOver(graphics.mouseX(), graphics.mouseY()));
+		super.renderWidget(graphics);
+	}
+	*///?} else {
 	@Override
 	public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		Ui.field(graphics, frameX, frameY, frameWidth, frameHeight, isFocused(), isMouseOver(mouseX, mouseY));
 		super.renderWidget(graphics, mouseX, mouseY, partialTick);
 	}
+	//?}
 
 	@Override
 	public boolean isMouseOver(double mouseX, double mouseY) {
-		return visible && Ui.inside(mouseX, mouseY, frameX, frameY, frameWidth, frameHeight);
+		return Gfx.isVisible(this) && Ui.inside(mouseX, mouseY, frameX, frameY, frameWidth, frameHeight);
 	}
 
 	//? if >=1.21.9 {
@@ -55,10 +62,10 @@ final class FlatTextField extends EditBox {
 	//?}
 
 	private double innerX(double mouseX) {
-		return Mth.clamp(mouseX, getX(), getRight() - 1);
+		return Gfx.clamp(mouseX, getX(), getRight() - 1);
 	}
 
 	private double innerY(double mouseY) {
-		return Mth.clamp(mouseY, getY(), getBottom() - 1);
+		return Gfx.clamp(mouseY, getY(), getBottom() - 1);
 	}
 }
